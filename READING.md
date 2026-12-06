@@ -69,7 +69,7 @@ Return only this JSON, nothing else:
 }
 
 Standard names by body area:
-- Body measurements: Height, Weight, BMI, Body fat, Waist, BP systolic, BP diastolic, Pulse
+- Body measurements: Height, Weight, BMI, Body fat, Waist, BP systolic, BP diastolic, Pulse, Respiratory rate
 - Sugar: Fasting glucose, HbA1c
 - Cholesterol: Total cholesterol, HDL, LDL, Triglycerides, Total/HDL ratio
 - Liver: Bilirubin, ALP, AST, ALT, GGT, Total protein, Albumin, Globulin, Albumin/globulin ratio
@@ -80,7 +80,7 @@ Standard names by body area:
 - Tumour markers: CEA, AFP, PSA, CA 19-9
 - Urine and stool: urinalysis items, Faecal occult blood
 - Infection screening: VDRL, Hepatitis A, Hepatitis B, HIV, Rheumatoid factor
-Name matches: "Fasting Blood Sugar" and "Fasting Blood Glucose" → Fasting glucose; "SGPT (ALT)", "ALT / SGPT" → ALT; "SGOT" → AST; "WBC", "White Blood Cell" → White blood cells.
+Name matches: "Fasting Blood Sugar" and "Fasting Blood Glucose" → Fasting glucose; "SGPT (ALT)", "ALT / SGPT" → ALT; "SGOT" → AST; "WBC", "White Blood Cell" → White blood cells; "Respiratory Rate", "Resp rate" → Respiratory rate — never merge it into Pulse: pulse is heart beats, respiratory rate is breaths.
 ```
 
 ## Merging pages (in code, not in the prompt)
