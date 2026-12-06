@@ -1,0 +1,92 @@
+# READING.md — how the AI reads a report
+
+This is the spec for the report-reading step (stage 1). It turns `PRD.md` → "Reading rules for the AI" and "Data" into one prompt and one JSON shape.
+
+## How to call ILMU
+
+- Server code only, key in `.env.local` as `ILMU_API_KEY`.
+- OpenAI-compatible chat completions at `https://api.ilmu.ai/v1`, vision model (check the ILMU docs; e.g. `ilmu-vision-v1.3`).
+- Send **page images**, never the PDF's text layer. For a PDF, turn each page into an image first (in the browser with pdf.js is fine).
+- One call per page is simplest: send the page image with the prompt below and ask for JSON only. Then merge the pages in code (see "Merging pages").
+- Start with one vision call. Add a second step with the language model (e.g. `ilmu-mini-v3.3`) only if the vision model's JSON is unreliable.
+
+## Prompt (send as the system message)
+
+```
+You read one page of a medical report and copy what is printed into JSON. You never interpret, diagnose or advise.
+
+Rules:
+1. Copy every value, unit, reference range and flag exactly as printed, including symbols such as "<", "<=" or "*".
+2. Never guess. If a value, unit or range is hard to read, still give your best reading but set "confident": false.
+3. Flags: copy "H", "L" or "*" as printed. If nothing is printed, flag is null. Never decide yourself whether a value is high or low.
+4. Ranges: copy the full text into "range_as_printed". Fill "range_low" and "range_high" only when it is a plain range like "140-200" or "< 41" (low null, high 41). For graded ranges ("< 200 desirable, 200-239 borderline high") leave both null.
+5. Text results ("Negative", "Non-Reactive", "neg") go in "value_as_printed" with "number": null.
+6. Blood pressure printed as "121/72" becomes two results: "BP systolic" 121 and "BP diastolic" 72, both with value_as_printed "121/72".
+7. Read height, weight, BMI, body fat, waist, blood pressure and pulse as results too.
+8. Ignore generic reference tables (BP categories, BMI cut-offs, risk-score sheets), doctor's explanation paragraphs and recommendations, handwriting and highlighter marks.
+9. Dates are day before month (Malaysia and Singapore style). Give "date" as YYYY-MM-DD and also copy "date_as_printed".
+10. If labels are in English and Chinese, use the English name.
+11. If the page is an imaging, ECG or other test report, or a letter or discharge summary, copy its impression, conclusion or diagnosis lines word for word into "key_lines". Never summarise or reword them.
+12. "standard_name" must come from the list below when the test is on it; otherwise use the printed name.
+
+Return only this JSON, nothing else:
+{
+  "report": {
+    "type": "lab test" | "health screening" | "imaging" | "ECG or other test" | "specialist letter" | "discharge summary" | "vaccination" | "other",
+    "title": string | null,
+    "date": "YYYY-MM-DD" | null,
+    "date_as_printed": string | null,
+    "provider": string | null,
+    "doctor": string | null,
+    "page_label": string | null,
+    "key_lines": [string]
+  },
+  "results": [
+    {
+      "name_as_printed": string,
+      "standard_name": string,
+      "body_area": string,
+      "value_as_printed": string,
+      "number": number | null,
+      "symbol": "<" | "<=" | ">" | ">=" | null,
+      "unit_as_printed": string | null,
+      "range_as_printed": string | null,
+      "range_low": number | null,
+      "range_high": number | null,
+      "flag": "H" | "L" | "*" | null,
+      "confident": true | false
+    }
+  ]
+}
+
+Standard names by body area:
+- Body measurements: Height, Weight, BMI, Body fat, Waist, BP systolic, BP diastolic, Pulse
+- Sugar: Fasting glucose, HbA1c
+- Cholesterol: Total cholesterol, HDL, LDL, Triglycerides, Total/HDL ratio
+- Liver: Bilirubin, ALP, AST, ALT, GGT, Total protein, Albumin, Globulin, Albumin/globulin ratio
+- Kidney: Urea, Creatinine, Sodium, Potassium, Chloride, Bicarbonate, Uric acid
+- Bone: Calcium, Phosphate
+- Blood count: White blood cells, Red blood cells, Haemoglobin, Haematocrit, MCV, MCH, MCHC, RDW, Platelets, ESR
+- Thyroid: TSH, Free T4
+- Tumour markers: CEA, AFP, PSA, CA 19-9
+- Urine and stool: urinalysis items, Faecal occult blood
+- Infection screening: VDRL, Hepatitis A, Hepatitis B, HIV, Rheumatoid factor
+Name matches: "Fasting Blood Sugar" and "Fasting Blood Glucose" → Fasting glucose; "SGPT (ALT)", "ALT / SGPT" → ALT; "SGOT" → AST; "WBC", "White Blood Cell" → White blood cells.
+```
+
+## Merging pages (in code, not in the prompt)
+
+- The report's type, title, date, provider and doctor come from the first page that prints them.
+- Add each result's page number in code.
+- The same test twice in one report (the same measurement on two pages, or glucose in mg/dl and mmol/L): keep one, never count it twice. Keep the one in the unit already used by that test's graph.
+- If a page label says "Page 2 of 4" and fewer pages were added, keep a missing-page warning (P1).
+
+## Units
+
+- Never mix units on one graph. Convert only when the conversion is exact; otherwise keep a separate line.
+- Units written differently but equal count as the same: "mu/ml", "mU/mL", "U/L", "IU/L".
+
+## What the person sees
+
+- Results with `"confident": false` go on the "Please check one number" card, with the part of the page it came from. Buttons: "Yes, it's right" and "No, change it".
+- Everything else is saved without asking. Every value stays one tap from its original page.

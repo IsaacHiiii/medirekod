@@ -1,0 +1,11 @@
+# Never commit real health data or keys
+.env*
+private/
+
+# Next.js and Node
+node_modules/
+.next/
+out/
+.vercel/
+*.log
+.DS_Store
