@@ -16,6 +16,7 @@ export default function AddReport() {
   const [dupes, setDupes] = useState(null); // { pending, res, rest, savedSoFar }
   const [nameCheck, setNameCheck] = useState(null); // { pending, res, rest, savedSoFar }
   const [pauseState, setPauseState] = useState(null); // mid-pile question + context to resume
+  const [declined, setDeclined] = useState(null); // reports the person chose not to save yet
   const [error, setError] = useState(null);
   const [partialError, setPartialError] = useState(null); // failure after some saves
   const [stale, setStale] = useState(false); // save done but screen didn't move
@@ -233,6 +234,7 @@ export default function AddReport() {
     setDupes(null);
     setNameCheck(null);
     setPauseState(null);
+    setDeclined(null);
     setError(null);
     setPartialError(null);
   }
@@ -251,7 +253,8 @@ export default function AddReport() {
     setDupes(null);
 
     try {
-      // Save the questioned report if the person said yes
+      // Save the questioned report if the person said yes; if not, record
+      // it as "to check later" so it's easy to find and re-add afterwards.
       if (save) {
         const groupJsons = pendingGroup
           ? pendingGroup.groupJsons
@@ -266,6 +269,22 @@ export default function AddReport() {
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
         if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
+      } else {
+        const info = (pendingGroup?.groupJsons?.[0] || jsons[groupStart] || {}).report || {};
+        const names = res.nameCheck?.names?.map((n) => n.name) || [];
+        setDeclined((prev) => [
+          ...(prev || []),
+          {
+            date: info.date_as_printed || info.date || null,
+            provider: info.provider || null,
+            fromPage: (pendingGroup ? 0 : groupStart) + 1,
+            toPage: pendingGroup ? pages.length : resumeIndex,
+            reason:
+              kind === "nameCheck"
+                ? `Names printed: ${names.join(" / ")}`
+                : "Already saved before (duplicate)",
+          },
+        ]);
       }
 
       if (resumeIndex == null) {
@@ -581,6 +600,37 @@ export default function AddReport() {
                 <div className="small">{s.count} results</div>
               </div>
             ))}
+          </div>
+        )}
+        {declined && declined.length > 0 && (
+          <div
+            className="box"
+            style={{ marginTop: 16, borderColor: "var(--band-edge)" }}
+          >
+            <strong>To check later — not saved</strong>
+            {declined.map((d, i) => (
+              <div
+                key={i}
+                style={{
+                  marginTop: 8,
+                  paddingTop: 8,
+                  borderTop: i > 0 ? "1px solid var(--rule)" : "none",
+                }}
+              >
+                <strong>
+                  {d.date || "No date read"} · {d.provider || "provider not read"}
+                </strong>
+                <p className="small" style={{ marginTop: 2 }}>
+                  Pages {d.fromPage}
+                  {d.toPage > d.fromPage ? `–${d.toPage}` : ""} of this upload ·{" "}
+                  {d.reason}
+                </p>
+              </div>
+            ))}
+            <p className="small" style={{ marginTop: 8 }}>
+              When you&apos;ve checked the papers, add these pages again and
+              save them.
+            </p>
           </div>
         )}
         {skipped && skipped.length > 0 && (
