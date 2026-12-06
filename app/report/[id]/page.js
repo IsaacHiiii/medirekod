@@ -1,6 +1,7 @@
 import { loadReport, listReports } from "@/lib/store";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
+import BackLink from "../../back-link";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +81,7 @@ export default async function ReportPage({ params }) {
   return (
     <div className="page">
       <div className="top-bar">
-        <Link href="/">← Saved reports</Link>
+        <BackLink href="/">← Back</BackLink>
       </div>
 
       <h1>{info.title || info.type || "Report"}</h1>

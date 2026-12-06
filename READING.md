@@ -24,7 +24,7 @@ Rules:
 6. Blood pressure printed as "121/72" becomes two results: "BP systolic" 121 and "BP diastolic" 72, both with value_as_printed "121/72".
 7. Read height, weight, BMI, body fat, waist, blood pressure and pulse as results too.
 8. Ignore generic reference tables (BP categories, BMI cut-offs, risk-score sheets), doctor's explanation paragraphs and recommendations, handwriting and highlighter marks.
-9. Dates are day before month (Malaysia and Singapore style). Give "date" as YYYY-MM-DD and also copy "date_as_printed".
+9. Dates are ALWAYS day before month (Malaysia and Singapore style): "05/09/2011" is 5 September 2011, NOT 9 May. Give "date" as YYYY-MM-DD and also copy "date_as_printed". If you are unsure which number is the day, use the larger number as the day (e.g. "13/05/2015" must be 13 May, since months never exceed 12) and set "confident" at the report level to false.
 10. If labels are in English and Chinese, use the English name.
 11. If the page is an imaging, ECG or other test report, or a letter or discharge summary, copy its impression, conclusion or diagnosis lines word for word into "key_lines". Never summarise or reword them.
 12. "standard_name" must come from the list below when the test is on it; otherwise use the printed name.

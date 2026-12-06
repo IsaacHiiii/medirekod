@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TabBar from "../../TabBar";
 import IdForm from "../../id-form";
+import BackLink from "../../back-link";
 import { loadId } from "@/lib/id";
 import { patientFromReports } from "@/lib/patient";
 
@@ -12,9 +13,7 @@ export default async function EditIdPage() {
   return (
     <div className="page">
       <div className="top-bar">
-        <Link href="/" className="small">
-          ← My ID
-        </Link>
+        <BackLink href="/">← My ID</BackLink>
       </div>
       <h1>Edit my ID</h1>
       <p className="small" style={{ marginTop: 4, marginBottom: 8 }}>

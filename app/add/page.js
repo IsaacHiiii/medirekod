@@ -506,7 +506,7 @@ export default function AddReport() {
     return (
       <div className="page">
         <div className="top-bar">
-          <a href="/">← My reports</a>
+          <a href="/reports">← My reports</a>
         </div>
         {isNameCheck ? (
           <NameQuestion pauseState={pauseState} onAnswer={answerPause} />
@@ -542,7 +542,7 @@ export default function AddReport() {
     return (
       <div className="page">
         <div className="top-bar">
-          <a href="/">← My reports</a>
+          <a href="/reports">← My reports</a>
         </div>
         <h1>✓ Saved</h1>
         {partialError ? (
@@ -622,7 +622,7 @@ export default function AddReport() {
   return (
     <div className="page">
       <div className="top-bar">
-        <a href="/">← My reports</a>
+        <a href="/reports">← My reports</a>
       </div>
       <h1>Add a report</h1>
       <p style={{ marginTop: 16 }}>

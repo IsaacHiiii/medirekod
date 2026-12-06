@@ -1,4 +1,5 @@
 import Link from "next/link";
+import BackLink from "../../back-link";
 import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
@@ -70,9 +71,7 @@ export default async function TestPage({ params }) {
   return (
     <div className="page">
       <div className="top-bar">
-        <Link href="/tests" className="small">
-          ← My tests
-        </Link>
+        <BackLink href="/tests">← My tests</BackLink>
       </div>
 
       <p className="small" style={{ fontWeight: 700 }}>{test.body_area}</p>
