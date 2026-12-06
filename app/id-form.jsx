@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 // My ID edit form: every section can be filled, marked "None", or left
 // empty ("Not recorded"). Saved to private/my-id.json on the laptop.
@@ -28,16 +28,46 @@ export default function IdForm({ initial, suggestions }) {
     }
   );
   const [saving, setSaving] = useState(false);
+  const [dirty, setDirty] = useState(false); // typed something, not saved yet
 
+  // Mark dirty on any change
   function set(field, value) {
+    setDirty(true);
     setProfile((p) => ({ ...p, [field]: value }));
   }
 
   function setRow(listName, i, field, value) {
+    setDirty(true);
     setProfile((p) => ({
       ...p,
       [listName]: p[listName].map((row, j) => (j === i ? { ...row, [field]: value } : row)),
     }));
+  }
+
+  // Warn before losing unsaved edits: closing the tab, and in-app
+  // navigation (the form's own Cancel / back link are guarded below).
+  useEffect(() => {
+    const handler = (e) => {
+      if (dirty) {
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty]);
+
+  // Guarded navigation for the form's own exits
+  function leave() {
+    if (
+      dirty &&
+      !confirm(
+        "You have unsaved changes. Leave without saving? Your edits will be lost."
+      )
+    ) {
+      return;
+    }
+    router.push("/");
   }
 
   async function submit(e) {
@@ -53,6 +83,7 @@ export default function IdForm({ initial, suggestions }) {
       alert(res.error);
       return;
     }
+    setDirty(false); // saved: leaving after this is safe
     router.push("/");
     router.refresh();
   }
@@ -197,9 +228,14 @@ export default function IdForm({ initial, suggestions }) {
         <button className="primary-button" disabled={saving}>
           {saving ? "Saving…" : "Save my ID"}
         </button>
-        <a className="secondary-button" href="/">
+        <button
+          type="button"
+          className="secondary-button"
+          onClick={leave}
+          disabled={saving}
+        >
           Cancel
-        </a>
+        </button>
       </div>
     </form>
   );
