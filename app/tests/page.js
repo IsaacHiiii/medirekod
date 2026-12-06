@@ -1,5 +1,6 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
+import TestsSearch from "../tests-search";
 import { allResults, groupByTest, isOutOfRange, PRIORITY_TESTS } from "@/lib/results";
 
 export const dynamic = "force-dynamic";
@@ -98,24 +99,30 @@ export default async function MyTestsPage() {
         </div>
       )}
 
-      {priority.length > 0 && (
-        <div className="rows" style={{ marginTop: 16 }}>
-          {priority.map((t) => (
-            <TestRow key={t.standard_name} t={t} />
-          ))}
-        </div>
-      )}
+      {tests.length > 0 && (
+        <TestsSearch tests={tests}>
+          <div>
+            {priority.length > 0 && (
+              <div className="rows" style={{ marginTop: 16 }}>
+                {priority.map((t) => (
+                  <TestRow key={t.standard_name} t={t} />
+                ))}
+              </div>
+            )}
 
-      {orderedAreas.map(([area, list]) => (
-        <div key={area}>
-          <h2 style={{ marginTop: 24 }}>{area}</h2>
-          <div className="rows">
-            {list.map((t) => (
-              <TestRow key={t.standard_name} t={t} />
+            {orderedAreas.map(([area, list]) => (
+              <div key={area}>
+                <h2 style={{ marginTop: 24 }}>{area}</h2>
+                <div className="rows">
+                  {list.map((t) => (
+                    <TestRow key={t.standard_name} t={t} />
+                  ))}
+                </div>
+              </div>
             ))}
           </div>
-        </div>
-      ))}
+        </TestsSearch>
+      )}
 
       <p className="footer-note">
         Orange means that result was outside the range printed on its report.
