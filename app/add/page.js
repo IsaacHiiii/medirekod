@@ -6,69 +6,162 @@ import { filesToPageImages } from "@/lib/pages";
 export default function AddReport() {
   const cameraInput = useRef(null);
   const fileInput = useRef(null);
-  const [status, setStatus] = useState(null); // { error } | { reading } | { report } | saved
+  const [progress, setProgress] = useState(null); // { done, total } while reading
+  const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
+  const [error, setError] = useState(null);
 
   async function handleFiles(fileList) {
     const files = Array.from(fileList);
     if (files.length === 0) return;
     try {
-      setStatus({ reading: true });
       const pages = await filesToPageImages(files);
       if (pages.length === 0) throw new Error("No pages found in those files.");
 
-      // Read every page on the server, one at a time, saving as we go
-      // so a long report can't lose everything if the laptop sleeps.
-      const report = await fetch("/api/read-page", {
+      setProgress({ done: 0, total: pages.length });
+
+      // Read one page at a time so the person can see real progress,
+      // and one bad page stops everything before anything is saved.
+      const jsons = [];
+      for (let i = 0; i < pages.length; i++) {
+        const res = await fetch("/api/read-one", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: pages[i] }),
+        }).then((r) => r.json());
+        if (res.error) throw new Error(res.error);
+        jsons.push(res.json);
+        setProgress({ done: i + 1, total: pages.length });
+      }
+
+      // Split by printed date, merge and save each report
+      const { saved } = await fetch("/api/save-reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pages, save: true }),
-      }).then((res) => res.json());
-
-      if (report.error) throw new Error(report.error);
-      setStatus({ report });
-    } catch (error) {
-      setStatus({ error: error.message });
+        body: JSON.stringify({ pages, jsons }),
+      }).then((r) => r.json());
+      if (saved?.error) throw new Error(saved.error);
+      setSavedList(saved || []);
+    } catch (err) {
+      setProgress(null);
+      setError(err.message);
     }
   }
 
-  if (status?.reading) {
+  function reset() {
+    setProgress(null);
+    setSavedList(null);
+    setError(null);
+  }
+
+  if (progress) {
+    const pct = Math.round((progress.done / progress.total) * 100);
     return (
       <div className="page">
         <div className="top-bar">
           <a href="/add">← My reports</a>
+          <span className="small" role="button">Start again</span>
         </div>
-        <h1>Reading your report…</h1>
+        <h1>Reading page {progress.done} of {progress.total}</h1>
+        <div
+          style={{
+            marginTop: 24,
+            height: 14,
+            background: "var(--sheet)",
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+          }}
+        >
+          <div
+            style={{
+              width: `${pct}%`,
+              height: "100%",
+              background: "var(--blue)",
+              borderRadius: 5,
+            }}
+          />
+        </div>
         <p className="small" style={{ marginTop: 12 }}>
-          This takes about a minute for each page.
+          This takes about a minute for each page. Pages are grouped into
+          reports by the date printed on them.
         </p>
       </div>
     );
   }
 
-  if (status?.report) {
-    const { report } = status;
-    return <CheckScreen report={report} />;
+  if (savedList) {
+    return (
+      <div className="page">
+        <div className="top-bar">
+          <a href="/">← My reports</a>
+        </div>
+        <h1>✓ Saved</h1>
+        {savedList.length === 1 ? (
+          <p style={{ marginTop: 16 }}>
+            {savedList[0].count} results were added to your reports.
+          </p>
+        ) : (
+          <p style={{ marginTop: 16 }}>
+            {savedList.length} reports were found and saved, one for each
+            date:
+          </p>
+        )}
+        {savedList.length > 1 && (
+          <div className="rows" style={{ marginTop: 16 }}>
+            {savedList.map((s) => (
+              <div className="row" key={s.id}>
+                <strong>{s.date || "No date found"}</strong>
+                <div className="small">{s.count} results</div>
+              </div>
+            ))}
+          </div>
+        )}
+        <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
+          <a className="primary-button" href="/">
+            See my saved reports
+          </a>
+          <button className="secondary-button" onClick={reset}>
+            Add another report
+          </button>
+        </div>
+        <p className="footer-note">
+          This app keeps your reports in one place. It doesn&apos;t give medical
+          advice.
+        </p>
+      </div>
+    );
   }
 
   return (
     <div className="page">
+      <div className="top-bar">
+        <a href="/">← My reports</a>
+      </div>
       <h1>Add a report</h1>
       <p style={{ marginTop: 16 }}>
         Blood tests, check-ups, X-rays, scans, letters from specialists,
         hospital discharge papers. Any of them.
       </p>
-      <p style={{ marginTop: 8 }}>You won&apos;t need to type. The app reads the pages for you.</p>
+      <p style={{ marginTop: 8 }}>
+        You won&apos;t need to type. The app reads the pages for you.
+      </p>
 
       <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
-        <button className="primary-button" onClick={() => cameraInput.current.click()}>
+        <button
+          className="primary-button"
+          onClick={() => cameraInput.current.click()}
+        >
           Take photos of the pages
         </button>
-        <button className="secondary-button" onClick={() => fileInput.current.click()}>
+        <button
+          className="secondary-button"
+          onClick={() => fileInput.current.click()}
+        >
           Choose a PDF or photos
         </button>
       </div>
       <p className="small" style={{ marginTop: 16 }}>
-        Add every page, even ones that look empty.
+        Add every page, even ones that look empty. If the pile has reports from
+        different years, the app splits them by the date printed on each page.
       </p>
 
       {/* capture="environment" opens the back camera on a phone */}
@@ -90,9 +183,9 @@ export default function AddReport() {
         onChange={(e) => handleFiles(e.target.files)}
       />
 
-      {status?.error && (
+      {error && (
         <p className="small" style={{ marginTop: 16, color: "var(--orange)" }}>
-          Something went wrong: {status.error}
+          Something went wrong: {error}
         </p>
       )}
 
@@ -101,117 +194,5 @@ export default function AddReport() {
         advice.
       </p>
     </div>
-  );
-}
-
-function CheckScreen({ report }) {
-  const [checking, setChecking] = useState(0);
-
-  const unsure = (report.results || []).filter((r) => !r.confident);
-  const current = unsure[checking];
-
-  function keep() {
-    setChecking((i) => i + 1);
-  }
-
-  async function change(value) {
-    await fetch("/api/save", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: report.id, resultIndex: current.index, value }),
-    });
-    keep();
-  }
-
-  if (!current) {
-    return (
-      <div className="page">
-        <div className="top-bar">
-          <a href="/add">← My reports</a>
-        </div>
-        <h1>✓ Saved</h1>
-        <p style={{ marginTop: 16 }}>
-          {(report.results || []).length} results were added from{" "}
-          {report.report?.title || "your report"}.
-        </p>
-        <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
-          <a className="primary-button" href={`/report/${report.id}`}>
-            See what was read
-          </a>
-          <a className="secondary-button" href="/add">
-            Add another report
-          </a>
-        </div>
-        <p className="footer-note">
-          This app keeps your reports in one place. It doesn&apos;t give medical
-          advice.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="page">
-      <div className="top-bar">
-        <a href="/add">← My reports</a>
-        <span className="small">Start again</span>
-      </div>
-
-      <div className="strong-box">
-        <h2 style={{ marginTop: 0 }}>Please check one number</h2>
-        <p className="mono" style={{ marginTop: 8, fontSize: 22 }}>
-          {current.name_as_printed} {current.value_as_printed}{" "}
-          {current.unit_as_printed || ""} {current.range_as_printed || ""}
-        </p>
-        <p style={{ marginTop: 8 }}>
-          Read from page {current.page}. Does your page say the same?
-        </p>
-        <div style={{ marginTop: 16, display: "flex", gap: 12 }}>
-          <button className="primary-button" style={{ minHeight: 52 }} onClick={keep}>
-            Yes, it&apos;s right
-          </button>
-          <ChangeButton onChange={change} />
-        </div>
-      </div>
-
-      <p className="footer-note">
-        Nothing is reworded. Everything is copied as printed.
-      </p>
-    </div>
-  );
-}
-
-function ChangeButton({ onChange }) {
-  const [editing, setEditing] = useState(false);
-  const [value, setValue] = useState("");
-
-  if (!editing) {
-    return (
-      <button className="secondary-button" onClick={() => setEditing(true)}>
-        No, change it
-      </button>
-    );
-  }
-  return (
-    <form
-      className="box"
-      style={{ display: "flex", gap: 8, alignItems: "center" }}
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (value.trim()) onChange(value.trim());
-      }}
-    >
-      <input
-        className="mono"
-        style={{ fontSize: 22, padding: "8px", width: "100%" }}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        placeholder="Type what the page says"
-        autoFocus
-      />
-      <button className="primary-button" style={{ minHeight: 52, width: "auto", padding: "0 16px" }}>
-        Save
-      </button>
-    </form>
   );
 }

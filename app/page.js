@@ -23,18 +23,12 @@ export default async function Home() {
       <h1>Saved reports</h1>
       <p className="small" style={{ marginTop: 8 }}>
         {reports.length > 0
-          ? `${reports.length} report${reports.length === 1 ? "" : "s"} saved on this laptop.`
-          : "Nothing saved yet. Add your first report."}
+          ? `${reports.length} report${reports.length === 1 ? "" : "s"} saved on this laptop. Tap one to see what was read.`
+          : "Nothing saved yet. Add your first report below."}
       </p>
 
-      <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
-        <Link className="primary-button" href="/add">
-          Add a report
-        </Link>
-      </div>
-
       {reports.length > 0 && (
-        <div className="rows" style={{ marginTop: 24 }}>
+        <div className="rows" style={{ marginTop: 16 }}>
           {reports.map((r) => (
             <div className="row" key={r.id}>
               <Link href={`/report/${r.id}`} style={{ display: "block" }}>
@@ -49,6 +43,12 @@ export default async function Home() {
           ))}
         </div>
       )}
+
+      <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
+        <Link className="primary-button" href="/add">
+          Add a report
+        </Link>
+      </div>
 
       <p className="footer-note">
         This app keeps your reports in one place. It doesn&apos;t give medical
