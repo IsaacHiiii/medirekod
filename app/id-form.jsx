@@ -75,14 +75,15 @@ export default function IdForm({ initial, suggestions }) {
           onApplySuggestion={(v) => set("name", v)}
         />
         <Field
-          label="Date of birth"
+          label="Date of birth (DD/MM/YYYY)"
           type="date"
           value={profile.dob}
           onChange={(v) => set("dob", v)}
           hint={
-            suggestions?.age
+            (suggestions?.age
               ? `Your reports print age ${suggestions.age.value}${suggestions.age.reports > 1 ? ` on ${suggestions.age.reports} reports` : ""}. Enter date of birth so the app can always work out the age.`
-              : null
+              : null) ||
+            "Type the date as day, then month, then year — like on your reports."
           }
         />
         <SelectField
