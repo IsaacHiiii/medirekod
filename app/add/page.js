@@ -90,43 +90,42 @@ export default function AddReport() {
       <div className="page">
         <div className="top-bar">
           <a href="/add">← My reports</a>
-          <span className="small" role="button">Start again</span>
         </div>
-        <h1>
-          Reading page{" "}
-          <span className="page-count mono" key={progress.done}>
-            {progress.done}
-          </span>{" "}
-          of {progress.total}
-        </h1>
-        <div
-          className="progress-track"
-          style={{
-            marginTop: 24,
-            height: 14,
-            background: "var(--sheet)",
-            border: "1px solid var(--border)",
-            borderRadius: 6,
-          }}
-        >
-          <div
-            style={{
-              width: `${pct}%`,
-              height: "100%",
-              background: "var(--blue)",
-              borderRadius: 5,
-              transition: "width 400ms cubic-bezier(0.23, 1, 0.32, 1)",
-            }}
-          />
-          <div className="progress-sheen" />
-        </div>
-        <p className="small" style={{ marginTop: 12 }}>
-          This takes about a minute for each page. Pages are grouped into
-          reports by the date printed on them.
-        </p>
 
-        {facts && (
-          <div className="rows" style={{ marginTop: 24 }}>
+        <h1 style={{ fontSize: 26 }}>Reading your report…</h1>
+
+        <div className="reading-section">
+          <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>
+            Page{" "}
+            <span className="page-count" key={progress.done}>
+              {progress.done}
+            </span>{" "}
+            of {progress.total}
+          </div>
+          <div
+            className="progress-track"
+            style={{ marginTop: 12, height: 10 }}
+          >
+            <div
+              style={{
+                width: `${pct}%`,
+                height: "100%",
+                background: "var(--blue)",
+                borderRadius: 5,
+                transition: "width 400ms cubic-bezier(0.23, 1, 0.32, 1)",
+              }}
+            />
+            <div className="progress-sheen" />
+          </div>
+          <p className="small" style={{ marginTop: 10 }}>
+            About a minute a page. Keep the pages in order — the app splits the
+            pile into reports by the dates printed on them.
+          </p>
+        </div>
+
+        <h2>What the pages say so far</h2>
+        {facts ? (
+          <div className="rows">
             <FactRow
               label="Reports found in this pile"
               value={facts.reportsFound > 0 ? `${facts.reportsFound} so far` : null}
@@ -139,7 +138,11 @@ export default function AddReport() {
               value={facts.results > 0 ? `${facts.results} so far` : null}
             />
           </div>
+        ) : (
+          <p className="small">Still looking…</p>
         )}
+
+        <WaitingFact done={progress.done} total={progress.total} />
       </div>
     );
   }
@@ -270,6 +273,32 @@ function FactRow({ label, value }) {
           Still looking…
         </div>
       )}
+    </div>
+  );
+}
+
+// Short plain lines to read while waiting. One per page, rotating; they pass
+// the time without anything moving on screen.
+const WAITING_FACTS = [
+  "Every number the app finds stays one tap away from the page it came from.",
+  "Reports from different years become separate entries in My reports.",
+  "The app copies values exactly as printed — it never rounds or interprets.",
+  "Doctors ask for trends first: one number matters less than how it moved.",
+  "A decade of check-ups in one place fits in a pocket, not a folder.",
+  "Blurry page? The app will ask you to check that number yourself.",
+  "Old reports and new ones join the same graph when the test is the same.",
+  "This app never says what results mean — that's your doctor's job.",
+];
+
+function WaitingFact({ done, total }) {
+  if (total < 2) return null;
+  const fact = WAITING_FACTS[(done - 1) % WAITING_FACTS.length];
+  return (
+    <div className="waiting-fact" key={done}>
+      <span className="small" style={{ fontWeight: 700 }}>
+        While you wait
+      </span>
+      <p style={{ marginTop: 2 }}>{fact}</p>
     </div>
   );
 }

@@ -173,6 +173,10 @@ h3 {
 .progress-track {
   position: relative;
   overflow: hidden;
+  height: 10px;
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 6px;
 }
 
 .progress-sheen {
@@ -226,13 +230,38 @@ h3 {
   }
 }
 
+/* The reading wait: paper-record proportions — section with sheet
+   background, then ruled rows, then a quiet note at the bottom */
+.reading-section {
+  margin-top: 16px;
+  padding: 16px;
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+/* The quiet "While you wait" line at the bottom of the reading screen */
+.waiting-fact {
+  margin-top: 24px;
+  padding: 14px 16px;
+  border-top: 1px solid var(--rule);
+  animation: fact-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+.waiting-fact p {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .progress-sheen {
     animation: none;
     display: none;
   }
   .fact-pop,
-  .page-count {
+  .page-count,
+  .waiting-fact {
     animation-duration: 120ms;
   }
 }
