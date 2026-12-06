@@ -70,10 +70,11 @@ export default function EditableResults({ id, pageCount, sections }) {
 
 function ResultRow({ r, id, pageCount, editMode }) {
   const unsure = !r.confident;
+  const [editing, setEditing] = useState(false);
   return (
     <div className="row" style={unsure ? { borderLeft: "3px solid var(--orange)", paddingLeft: 12 } : null}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
+        <span style={{ fontWeight: 700, flex: 1 }}>{r.name_as_printed}</span>
         <span
           className="mono"
           style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
@@ -85,6 +86,26 @@ function ResultRow({ r, id, pageCount, editMode }) {
           )}
           {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
         </span>
+        {editMode && (
+          <button
+            onClick={() => setEditing((v) => !v)}
+            aria-label={`Edit ${r.name_as_printed}`}
+            title={`Edit ${r.name_as_printed}`}
+            style={{
+              border: "1px solid var(--border)",
+              borderRadius: 6,
+              background: "var(--sheet)",
+              color: "var(--blue)",
+              fontSize: 16,
+              minHeight: 36,
+              minWidth: 36,
+              lineHeight: 1,
+              marginLeft: 4,
+            }}
+          >
+            ✎
+          </button>
+        )}
       </div>
       <div className="small" style={{ marginTop: 2 }}>
         {[
@@ -120,8 +141,8 @@ function ResultRow({ r, id, pageCount, editMode }) {
         >
           {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
         </a>
-        {editMode && <EditValue reportId={id} r={r} />}
       </div>
+      {editing && editMode && <EditValue reportId={id} r={r} />}
       {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
     </div>
   );
