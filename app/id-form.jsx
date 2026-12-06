@@ -5,7 +5,9 @@ import { useState } from "react";
 
 // My ID edit form: every section can be filled, marked "None", or left
 // empty ("Not recorded"). Saved to private/my-id.json on the laptop.
-export default function IdForm({ initial }) {
+// `suggestions` holds patient details printed on report headers: offered
+// as one-tap fills, never applied automatically.
+export default function IdForm({ initial, suggestions }) {
   const router = useRouter();
   const [profile, setProfile] = useState(
     initial || {
@@ -58,19 +60,37 @@ export default function IdForm({ initial }) {
   return (
     <form onSubmit={submit}>
       <h2 style={{ marginTop: 8 }}>About me</h2>
+      {suggestions && Object.keys(suggestions).length > 0 && (
+        <p className="small" style={{ marginBottom: 8 }}>
+          Some reports print your details — anything they printed is offered
+          below. Tap to fill it in. Nothing is filled in automatically.
+        </p>
+      )}
       <div className="rows">
-        <Field label="Name" value={profile.name} onChange={(v) => set("name", v)} />
+        <Field
+          label="Name"
+          value={profile.name}
+          onChange={(v) => set("name", v)}
+          suggestion={suggestions?.name}
+          onApplySuggestion={(v) => set("name", v)}
+        />
         <Field
           label="Date of birth"
           type="date"
           value={profile.dob}
           onChange={(v) => set("dob", v)}
+          hint={
+            suggestions?.age
+              ? `Your reports print age ${suggestions.age.value}${suggestions.age.reports > 1 ? ` on ${suggestions.age.reports} reports` : ""}. Enter date of birth so the app can always work out the age.`
+              : null
+          }
         />
         <SelectField
           label="Sex"
           value={profile.sex}
           options={["", "Male", "Female"]}
           onChange={(v) => set("sex", v)}
+          suggestion={suggestions?.sex}
         />
       </div>
 
@@ -175,7 +195,7 @@ export default function IdForm({ initial }) {
       <div className="rows">
         <Field label="My clinics" value={profile.clinics} onChange={(v) => set("clinics", v)} />
         <Field label="Family history" value={profile.familyHistory} onChange={(v) => set("familyHistory", v)} />
-        <Field label="Blood type" value={profile.bloodType} onChange={(v) => set("bloodType", v)} mono />
+        <Field label="Blood type" value={profile.bloodType} onChange={(v) => set("bloodType", v)} mono suggestion={suggestions?.blood_type} onApplySuggestion={(v) => set("bloodType", v)} />
       </div>
 
       <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
@@ -190,10 +210,14 @@ export default function IdForm({ initial }) {
   );
 }
 
-function Field({ label, value, onChange, type = "text", mono = false }) {
+function Field({ label, value, onChange, type = "text", mono = false, suggestion, onApplySuggestion, hint }) {
   return (
     <div className="row">
       <span className="small">{label}</span>
+      {hint && <div className="small" style={{ color: "var(--muted)", marginTop: 2 }}>{hint}</div>}
+      {suggestion && (!value || value === "") && (
+        <SuggestionChip suggestion={suggestion} onApply={onApplySuggestion} />
+      )}
       <input
         type={type}
         className={mono ? "mono" : ""}
@@ -215,10 +239,64 @@ function Field({ label, value, onChange, type = "text", mono = false }) {
   );
 }
 
-function SelectField({ label, value, onChange, options }) {
+// One-tap fill: the value printed on the reports, shown as written
+function SuggestionChip({ suggestion, onApply }) {
+  if (!onApply) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 4 }}>
+      {[suggestion.value, ...suggestion.alternatives].map((v) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => onApply(v)}
+          style={{
+            border: "2px solid var(--blue)",
+            borderRadius: 6,
+            background: "var(--sheet)",
+            color: "var(--blue)",
+            fontWeight: 700,
+            fontSize: 15,
+            padding: "6px 12px",
+            minHeight: 44,
+          }}
+        >
+          {v}
+        </button>
+      ))}
+      <span className="small" style={{ alignSelf: "center" }}>
+        printed on {suggestion.reports} report{suggestion.reports === 1 ? "" : "s"} — tap to fill
+      </span>
+    </div>
+  );
+}
+
+function SelectField({ label, value, onChange, options, suggestion }) {
   return (
     <div className="row">
       <span className="small">{label}</span>
+      {suggestion && (!value || value === "") && (
+        <div style={{ display: "flex", gap: 6, marginTop: 4, alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => onChange(suggestion.value)}
+            style={{
+              border: "2px solid var(--blue)",
+              borderRadius: 6,
+              background: "var(--sheet)",
+              color: "var(--blue)",
+              fontWeight: 700,
+              fontSize: 15,
+              padding: "6px 12px",
+              minHeight: 44,
+            }}
+          >
+            {suggestion.value}
+          </button>
+          <span className="small">
+            printed on {suggestion.reports} report{suggestion.reports === 1 ? "" : "s"} — tap to fill
+          </span>
+        </div>
+      )}
       <select
         style={{
           width: "100%",

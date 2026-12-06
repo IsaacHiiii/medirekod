@@ -29,6 +29,7 @@ Rules:
 11. If the page is an imaging, ECG or other test report, or a letter or discharge summary, copy its impression, conclusion or diagnosis lines word for word into "key_lines". Never summarise or reword them.
 12. "standard_name" must come from the list below when the test is on it; otherwise use the printed name.
 13. "section_as_printed": the section heading the lab prints above the test row, copied exactly (e.g. "HAEMATOLOGY", "LIVER FUNCTION TEST", "URINE EXAMINATION"). null when the page has no section headings — never invent one.
+14. The report header often prints the patient's details. Copy them into "patient" exactly as printed, null when not printed — never guess: "patient": { "name": string | null, "age": string | null, "sex": string | null, "blood_type": string | null }. Read blood type only from a result row for blood group, not from narrative text.
 
 Return only this JSON, nothing else:
 {
@@ -40,7 +41,13 @@ Return only this JSON, nothing else:
     "provider": string | null,
     "doctor": string | null,
     "page_label": string | null,
-    "key_lines": [string]
+    "key_lines": [string],
+    "patient": {
+      "name": string | null,
+      "age": string | null,
+      "sex": string | null,
+      "blood_type": string | null
+    }
   },
   "results": [
     {
