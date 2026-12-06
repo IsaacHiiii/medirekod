@@ -17,12 +17,34 @@ export default async function MyReportsPage() {
         count: r.results?.length || 0,
         others: r.others || [],
         pageCount: r.pageCount,
+        unsureCount: (r.results || []).filter((x) => !x.confident).length,
       });
     } catch {
       // skip unreadable entries
     }
   }
   reports.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+
+  // Things worth a human check, computed from the data itself
+  const checks = [];
+  for (const r of reports) {
+    if (r.unsureCount > 0) {
+      checks.push({
+        id: r.id,
+        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} the AI wasn&apos;t sure it read right`,
+        date: r.date,
+      });
+    }
+    if (!r.date) {
+      checks.push({ id: r.id, label: "no date was read — check the page and re-add if needed", date: null });
+    }
+    if (!r.provider) {
+      checks.push({ id: r.id, label: "no lab or clinic name was read", date: r.date });
+    }
+    if (r.count === 0 && (r.others?.length || 0) === 0 && (r.key_lines?.length || 0) === 0) {
+      checks.push({ id: r.id, label: "nothing was read from its pages", date: r.date });
+    }
+  }
 
   const byYear = new Map();
   for (const r of reports) {
@@ -48,6 +70,29 @@ export default async function MyReportsPage() {
           + Add a report
         </Link>
       </div>
+
+      {checks.length > 0 && (
+        <div
+          className="box"
+          style={{ marginTop: 24, borderColor: "var(--orange)" }}
+        >
+          <strong>Check these — {checks.length} thing{checks.length === 1 ? "" : "s"} to look over</strong>
+          {checks.map((c, i) => (
+            <Link
+              key={i}
+              href={`/report/${c.id}`}
+              style={{ display: "block", marginTop: 8 }}
+            >
+              {c.date && <span className="mono small">{c.date.slice(0, 4)} · </span>}
+              {c.label} →
+            </Link>
+          ))}
+          <p className="small" style={{ marginTop: 8 }}>
+            Tap any line to see that report. These aren&apos;t errors — they&apos;re
+            the places where the reading deserves your eyes.
+          </p>
+        </div>
+      )}
 
       {[...byYear.entries()].map(([year, list]) => (
         <div key={year}>

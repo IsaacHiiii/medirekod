@@ -756,7 +756,7 @@ export default function AddReport() {
           </div>
         )}
         <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
-          <a className="primary-button" href="/">
+          <a className="primary-button" href="/reports">
             See my saved reports
           </a>
           <button className="secondary-button" onClick={reset}>
