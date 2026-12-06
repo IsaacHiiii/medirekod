@@ -118,7 +118,9 @@ export default async function TestPage({ params }) {
         </p>
       ) : (
         <>
-          <TrendChart readings={readings} medicineStarts={[]} />
+          <div className="reading-section" style={{ marginTop: 0 }}>
+            <TrendChart readings={readings} medicineStarts={[]} />
+          </div>
           <p className="small" style={{ marginTop: 4 }}>
             {readings.length} result{readings.length === 1 ? "" : "s"}
             {unitNote(readings) ? `, graphed in ${unitNote(readings)}` : ""}.

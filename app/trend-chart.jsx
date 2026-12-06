@@ -78,19 +78,9 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   ];
 
   return (
-    <div
-      style={{
-        width: "100%",
-        height: 220,
-        marginTop: 8,
-        // Match the card's inner left edge so the Y axis aligns with the
-        // text above it instead of floating at the card's border
-        marginLeft: -16,
-        marginRight: -16,
-      }}
-    >
+    <div style={{ width: "100%", height: 220 }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
+        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
           {sameRange && rangeLow != null && rangeHigh != null && (
             <ReferenceArea
               y1={rangeLow}
