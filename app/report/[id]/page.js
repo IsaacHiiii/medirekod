@@ -3,6 +3,75 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
+// Plain label under each test name: what the test measures, never what the
+// value means (show-not-judge). PRD: "ALT — liver".
+const PLAIN_NAMES = {
+  // Body measurements
+  Height: "height",
+  Weight: "weight",
+  BMI: "body mass index",
+  "Body fat": "body fat",
+  Waist: "waist",
+  "BP systolic": "blood pressure, top number",
+  "BP diastolic": "blood pressure, bottom number",
+  Pulse: "pulse rate",
+  // Sugar
+  "Fasting glucose": "blood sugar after fasting",
+  HbA1c: "average blood sugar over ~3 months",
+  // Cholesterol
+  "Total cholesterol": "cholesterol, total",
+  HDL: "cholesterol, HDL",
+  LDL: "cholesterol, LDL",
+  Triglycerides: "blood fats",
+  "Total/HDL ratio": "total to HDL ratio",
+  // Liver
+  Bilirubin: "liver",
+  ALP: "liver and bone",
+  AST: "liver",
+  ALT: "liver",
+  GGT: "liver and bile ducts",
+  "Total protein": "blood protein",
+  Albumin: "blood protein",
+  Globulin: "blood protein",
+  "Albumin/globulin ratio": "blood protein ratio",
+  // Kidney
+  Urea: "kidney",
+  Creatinine: "kidney",
+  Sodium: "blood salt",
+  Potassium: "blood salt",
+  Chloride: "blood salt",
+  Bicarbonate: "blood acid balance",
+  "Uric acid": "waste product filtered by the kidney",
+  // Bone
+  Calcium: "bone and blood",
+  Phosphate: "bone and blood",
+  // Blood count
+  "White blood cells": "infection-fighting cells",
+  "Red blood cells": "oxygen-carrying cells",
+  Haemoglobin: "oxygen-carrying protein in blood",
+  Haematocrit: "share of blood that is red cells",
+  MCV: "red cell size",
+  MCH: "red cell haemoglobin",
+  MCHC: "red cell haemoglobin concentration",
+  RDW: "variation in red cell size",
+  Platelets: "clotting cells",
+  ESR: "inflammation marker",
+  // Thyroid
+  TSH: "thyroid",
+  "Free T4": "thyroid",
+  // Tumour markers
+  CEA: "a marker sometimes measured in blood",
+  AFP: "a marker sometimes measured in blood",
+  PSA: "a marker sometimes measured in blood",
+  "CA 19-9": "a marker sometimes measured in blood",
+  // Infection screening
+  VDRL: "a screening test, result is text",
+  "Hepatitis A": "a screening test, result is text",
+  "Hepatitis B": "a screening test, result is text",
+  HIV: "a screening test, result is text",
+  "Rheumatoid factor": "a screening test, result is text",
+};
+
 // The results page: every result read from a saved report, for checking
 // against the paper. One tap opens the original page it came from.
 export default async function ReportPage({ params }) {
@@ -35,20 +104,11 @@ export default async function ReportPage({ params }) {
         {[info.date_as_printed, info.provider, info.doctor].filter(Boolean).join(" · ")}
       </p>
 
-      <h2>Pages</h2>
-      <div className="rows">
-        {results && results.length > 0 ? (
-          Array.from(
-            new Set(results.map((r) => r.page))
-          ).map((page) => (
-            <div className="row" key={page}>
-              <a href={`/api/page/${id}/${page}`} target="_blank" rel="noreferrer">
-                {pageCount === 1 ? "Open the page ↗" : `Open page ${page} ↗`}
-              </a>
-            </div>
-          ))
-        ) : (
-          <div className="row small">No pages were saved.</div>
+      <div style={{ marginTop: 20, display: "grid", gap: 12 }}>
+        {(results?.length || 0) > 0 && (
+          <a className="primary-button" href={`/api/page/${id}/1`} target="_blank" rel="noreferrer">
+            Open the document
+          </a>
         )}
       </div>
 
@@ -66,19 +126,21 @@ export default async function ReportPage({ params }) {
                 {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
               </span>
             </div>
-            <div className="small">
+            {PLAIN_NAMES[r.standard_name] && (
+              <div className="small">{PLAIN_NAMES[r.standard_name]}</div>
+            )}
+            <div className="small" style={{ marginTop: 2 }}>
               {[
                 r.unit_as_printed,
                 r.range_as_printed ? `Range ${r.range_as_printed}` : null,
-                pageCount > 1 ? `page ${r.page}` : null,
               ]
                 .filter(Boolean)
                 .join(" · ")}
               {!r.confident ? " · please check" : ""}
             </div>
-            <div>
+            <div style={{ marginTop: 4 }}>
               <a href={`/api/page/${id}/${r.page}`} target="_blank" rel="noreferrer" className="small">
-                Open the page ↗
+                {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
               </a>
             </div>
           </div>
