@@ -9,6 +9,7 @@ export default function AddReport() {
   const [progress, setProgress] = useState(null); // { done, total } while reading
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
+  const [skipped, setSkipped] = useState(null); // page numbers not saved
   const [error, setError] = useState(null);
 
   async function handleFiles(fileList) {
@@ -64,13 +65,14 @@ export default function AddReport() {
       }
 
       // Split by printed date, merge and save each report
-      const { saved } = await fetch("/api/save-reports", {
+      const { saved, skipped } = await fetch("/api/save-reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pages, jsons }),
       }).then((r) => r.json());
       if (saved?.error) throw new Error(saved.error);
       setSavedList(saved || []);
+      setSkipped(skipped || []);
     } catch (err) {
       setProgress(null);
       setError(err.message);
@@ -81,6 +83,7 @@ export default function AddReport() {
     setProgress(null);
     setFacts(null);
     setSavedList(null);
+    setSkipped(null);
     setError(null);
   }
 
@@ -172,6 +175,26 @@ export default function AddReport() {
                 <div className="small">{s.count} results</div>
               </div>
             ))}
+          </div>
+        )}
+        {skipped && skipped.length > 0 && (
+          <div
+            className="box"
+            style={{ marginTop: 16, borderColor: "var(--band-edge)" }}
+          >
+            <strong>Some pages were not saved</strong>
+            <p className="small" style={{ marginTop: 4 }}>
+              No results or report lines were found on{" "}
+              {skipped
+                .map((pages) =>
+                  pages.length === 1
+                    ? `page ${pages[0]}`
+                    : `pages ${pages.join(", ")}`
+                )
+                .join(" and ")}
+              . If they were medical reports, add them again as clearer
+              photos.
+            </p>
           </div>
         )}
         <div style={{ marginTop: 32, display: "grid", gap: 12 }}>

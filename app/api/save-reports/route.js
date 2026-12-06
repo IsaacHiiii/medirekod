@@ -11,18 +11,34 @@ export async function POST(request) {
     }
 
     const saved = [];
+    const skipped = [];
     for (const idx of splitPageIndexes(jsons)) {
+      // Guard, per page: a page with no date, no results and no key lines is
+      // not a medical report (a photo, a blank page). Drop it rather than
+      // saving an empty entry — even mid-group, where the date-split alone
+      // would keep it.
+      const kept = idx.filter(
+        (i) =>
+          jsons[i].report?.date != null ||
+          (jsons[i].results || []).length > 0 ||
+          (jsons[i].report?.key_lines || []).length > 0
+      );
+      const dropped = idx.filter((i) => !kept.includes(i));
+      if (dropped.length > 0) skipped.push(dropped.map((i) => i + 1));
+      if (kept.length === 0) continue;
+
+      const groupJsons = kept.map((i) => jsons[i]);
       const merged = mergePages(
-        idx.map((i) => jsons[i]),
-        idx.map((i) => pages[i])
+        groupJsons,
+        kept.map((i) => pages[i])
       );
       merged.id = await saveReport(
         merged,
-        idx.map((i) => pages[i])
+        kept.map((i) => pages[i])
       );
       saved.push({ id: merged.id, date: merged.report.date, count: merged.results.length });
     }
-    return Response.json({ saved });
+    return Response.json({ saved, skipped });
   } catch (error) {
     return Response.json({ saved: { error: error.message } });
   }
