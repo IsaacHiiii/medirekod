@@ -184,11 +184,12 @@ export default function IdForm({ initial, suggestions }) {
       <div className="rows">
         <Field label="Name" value={profile.emergencyName} onChange={(v) => set("emergencyName", v)} />
         <Field
-          label="Phone"
+          label="Phone number with country code (e.g. +60 12-345 6789)"
           type="tel"
           mono
           value={profile.emergencyPhone}
           onChange={(v) => set("emergencyPhone", v)}
+          hint="Include the country code so the number works from anywhere: +60 for Malaysia, +65 for Singapore, +66 for Thailand."
         />
       </div>
 
