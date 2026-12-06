@@ -72,8 +72,9 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Design and UX skills
 
-- design/README.md and the current screens are the design; the design skills refine them and never redesign it. Where design/README.md is out of date (add-flow wording, long-form dates like "6 December 2026", blood pressure as two tests), the current screens are the source of truth.
-- The show-not-judge rule beats any design advice: no colours, words or icons that suggest a diagnosis or "good/bad".
-- Use the charting and recharts skills (with ponytail) when building or changing a graph.
-- After building or changing a flow, review it with the ux skill (graded against .agents/aw/ux.md first), then web-design-guidelines on the changed files. Fix Critical and High findings with the ponytail skill, keeping the current design and wording.
-- Use the impeccable skill only when the user asks, in operate mode, never bolder, overdrive, colorize, delight or animate unless the user asks.
+- design/README.md and the current screens are the design; design skills refine it and never redesign it. design/README.md is out of date in places, and there the current screens (app/ and app/globals.css) are the source of truth: the add flow saves each report as it is read and unsure values are checked afterwards ("Check these" on My reports, then the report page), not on a check screen before saving; dates are long form ("6 December 2026"); blood pressure is two tests (BP systolic, BP diastolic); the tab bar has text labels only; Show doctor is titled "Patient record" with a "Done" button.
+- The show-not-judge rule beats any design advice.
+- Use the charting skill with the recharts skill when building or changing a graph.
+- After building or changing a flow, review it with the ux skill (graded against .agents/aw/ux.md), then web-design-guidelines on the changed files; fix Critical and High findings with the ponytail skill.
+- Use impeccable only when the user asks, in operate mode, never bolder, overdrive, colorize, delight or animate unless the user asks.
+- The skills are in .claude/skills/ (for Claude Code) and .agents/skills/ (for other agents). The impeccable copy in .agents/skills/ is a different version from the one in .claude/skills/.

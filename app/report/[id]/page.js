@@ -3,6 +3,7 @@ import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
 import EditableResults from "../../editable-results";
+import DocumentViewer from "../../document-viewer";
 
 export const dynamic = "force-dynamic";
 
@@ -92,9 +93,7 @@ export default async function ReportPage({ params }) {
 
       <div style={{ marginTop: 20, display: "grid", gap: 12 }}>
         {(results?.length || 0) > 0 && (
-          <a className="primary-button" href={`/api/page/${id}/1`} target="_blank" rel="noreferrer">
-            Open the document
-          </a>
+          <DocumentViewer reportId={id} pageCount={pageCount} />
         )}
       </div>
 
