@@ -73,8 +73,15 @@ export default function AddReport() {
           <a href="/add">← My reports</a>
           <span className="small" role="button">Start again</span>
         </div>
-        <h1>Reading page {progress.done} of {progress.total}</h1>
+        <h1>
+          Reading page{" "}
+          <span className="page-count mono" key={progress.done}>
+            {progress.done}
+          </span>{" "}
+          of {progress.total}
+        </h1>
         <div
+          className="progress-track"
           style={{
             marginTop: 24,
             height: 14,
@@ -89,8 +96,10 @@ export default function AddReport() {
               height: "100%",
               background: "var(--blue)",
               borderRadius: 5,
+              transition: "width 400ms cubic-bezier(0.23, 1, 0.32, 1)",
             }}
           />
+          <div className="progress-sheen" />
         </div>
         <p className="small" style={{ marginTop: 12 }}>
           This takes about a minute for each page. Pages are grouped into
@@ -226,7 +235,13 @@ function FactRow({ label, value }) {
     <div className="row">
       <span className="small">{label}</span>
       {value ? (
-        <div style={{ fontWeight: 700, marginTop: 2 }}>✓ {value}</div>
+        <div
+          className="fact-pop"
+          key={value}
+          style={{ fontWeight: 700, marginTop: 2 }}
+        >
+          ✓ {value}
+        </div>
       ) : (
         <div className="small" style={{ marginTop: 2 }}>
           Still looking…

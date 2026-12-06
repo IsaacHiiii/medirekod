@@ -166,3 +166,73 @@ h3 {
   align-items: center;
   margin-bottom: 20px;
 }
+
+/* --- The reading wait: rare tier, state indication, calm --- */
+
+/* A soft light travels along the progress bar while a page is being read */
+.progress-track {
+  position: relative;
+  overflow: hidden;
+}
+
+.progress-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    100deg,
+    transparent 0%,
+    rgba(34, 63, 122, 0.18) 50%,
+    transparent 100%
+  );
+  transform: translateX(-100%);
+  animation: sheen 1.6s linear infinite;
+}
+
+@keyframes sheen {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Each discovered fact arrives softly: no scale-from-zero, 250ms strong ease-out */
+.fact-pop {
+  animation: fact-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes fact-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* The big page counter settles when it changes */
+.page-count {
+  animation: count-in 250ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress-sheen {
+    animation: none;
+    display: none;
+  }
+  .fact-pop,
+  .page-count {
+    animation-duration: 120ms;
+  }
+}
