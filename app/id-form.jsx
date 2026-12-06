@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 // empty ("Not recorded"). Saved to private/my-id.json on the laptop.
 // `suggestions` holds patient details printed on report headers: offered
 // as one-tap fills, never applied automatically.
-export default function IdForm({ initial, suggestions }) {
+export default function IdForm({ initial, suggestions, children }) {
   const router = useRouter();
   const [profile, setProfile] = useState(
     initial || {
@@ -90,6 +90,34 @@ export default function IdForm({ initial, suggestions }) {
 
   return (
     <form onSubmit={submit}>
+      <div className="top-bar">
+        <a
+          href="/"
+          onClick={(e) => {
+            if (dirty) {
+              const ok = confirm(
+                "You have unsaved changes. Leave without saving? Your edits will be lost."
+              );
+              if (!ok) {
+                e.preventDefault();
+                return;
+              }
+            }
+            e.preventDefault();
+            if (window.history.length > 1) window.history.back();
+            else router.push("/");
+          }}
+          className="small"
+        >
+          ← My ID
+        </a>
+        <h2 style={{ marginTop: 0, border: "none", paddingBottom: 0, marginBottom: 0 }}>
+          Edit my ID
+        </h2>
+      </div>
+      <p className="small" style={{ marginTop: 4, marginBottom: 8 }}>
+        Fill in what you know. Empty sections show as &quot;Not recorded&quot;.
+      </p>
       <h2 style={{ marginTop: 8 }}>About me</h2>
       {suggestions && Object.keys(suggestions).length > 0 && (
         <p className="small" style={{ marginBottom: 8 }}>

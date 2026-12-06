@@ -1,7 +1,6 @@
 import Link from "next/link";
 import TabBar from "../../TabBar";
 import IdForm from "../../id-form";
-import BackLink from "../../back-link";
 import { loadId } from "@/lib/id";
 import { patientFromReports } from "@/lib/patient";
 
@@ -12,14 +11,12 @@ export default async function EditIdPage() {
   const suggestions = await patientFromReports();
   return (
     <div className="page">
-      <div className="top-bar">
-        <BackLink href="/">← My ID</BackLink>
-      </div>
-      <h1>Edit my ID</h1>
-      <p className="small" style={{ marginTop: 4, marginBottom: 8 }}>
-        Fill in what you know. Empty sections show as &quot;Not recorded&quot;.
-      </p>
-      <IdForm initial={profile} suggestions={suggestions} />
+      {/* The back link lives inside the form so it can warn about unsaved changes */}
+      <IdForm initial={profile} suggestions={suggestions}>
+        <Link href="/" className="small">
+          ← My ID
+        </Link>
+      </IdForm>
       <TabBar active="id" />
     </div>
   );
