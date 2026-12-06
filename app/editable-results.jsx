@@ -4,22 +4,15 @@ import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
 
-// The results list with an edit-mode toggle (✎ in the corner). Off: a clean
-// reading view. On: every row gets a pencil button to correct it.
-export default function ResultRows({ id, rows, pageCount }) {
-  const results = rows; // call sites pass rows=
-  const reportId = id;
+// ONE edit-mode toggle for the whole results area (✎ at the top of the
+// page). Off: clean reading view. On: every row in every section becomes
+// editable. Sections are passed in as pre-rendered headings + row lists.
+export default function EditableResults({ id, pageCount, sections }) {
   const [editMode, setEditMode] = useState(false);
 
   return (
     <div>
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          marginBottom: 8,
-        }}
-      >
+      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
         <button
           onClick={() => setEditMode((v) => !v)}
           aria-label={editMode ? "Turn off edit mode" : "Turn on edit mode"}
@@ -39,17 +32,38 @@ export default function ResultRows({ id, rows, pageCount }) {
           ✎ {editMode ? "Editing" : "Edit"}
         </button>
       </div>
-      <div className="rows">
-        {results.map((r) => (
-          <ResultRow
-            key={`${reportId}-${r.index}`}
-            r={r}
-            id={reportId}
-            pageCount={pageCount}
-            editMode={editMode}
-          />
-        ))}
-      </div>
+      {sections.map((section, si) => (
+        <div key={si}>
+          <h3
+            style={{
+              marginTop: si === 0 ? 0 : 20,
+              marginBottom: 4,
+              fontWeight: 800,
+              fontSize: 18,
+              paddingBottom: 4,
+              borderBottom: "2px solid var(--ink)",
+            }}
+          >
+            {section.title}
+            {section.subtitle && (
+              <span className="small" style={{ fontWeight: 400, marginLeft: 8 }}>
+                {section.subtitle}
+              </span>
+            )}
+          </h3>
+          <div className="rows">
+            {section.rows.map((r) => (
+              <ResultRow
+                key={r.index}
+                r={r}
+                id={id}
+                pageCount={pageCount}
+                editMode={editMode}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

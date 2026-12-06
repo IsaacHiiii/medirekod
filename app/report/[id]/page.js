@@ -2,7 +2,7 @@ import { loadReport, listReports } from "@/lib/store";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
-import RowList from "../../result-rows";
+import EditableResults from "../../editable-results";
 
 export const dynamic = "force-dynamic";
 
@@ -99,92 +99,44 @@ export default async function ReportPage({ params }) {
       </div>
 
       <h2>Results ({results.length})</h2>
-      {results.some((r) => r.section_as_printed) ? (
-        // Grouped by the lab's own printed section headings, in page order
-        (() => {
+      {(() => {
+        // Build the sections (lab's printed headings when captured, else
+        // discipline fallback), then render through ONE edit-mode wrapper.
+        if (results.some((r) => r.section_as_printed)) {
           const sections = [];
           for (const r of results) {
             const name = r.section_as_printed || "Other results";
-            let section = sections.find((s) => s.name === name);
+            let section = sections.find((s) => s.title === name);
             if (!section) {
-              section = { name, rows: [] };
+              section = { title: name, rows: [] };
               sections.push(section);
             }
             section.rows.push(r);
           }
-          return sections.map((section) => (
-            <div key={section.name}>
-              <h3
-                style={{
-                  marginTop: 20,
-                  marginBottom: 4,
-                  fontWeight: 800,
-                  fontSize: 18,
-                  paddingBottom: 4,
-                  borderBottom: "2px solid var(--ink)",
-                }}
-              >
-                {section.name}
-              </h3>
-              <RowList id={id} rows={section.rows} pageCount={pageCount} />
-            </div>
-          ));
-        })()
-      ) : (
-        // Fallback for reports read before sections were captured: grouped
-        // by lab discipline derived from the body area
-        <>
-          {LAB_GROUPS.map((labGroup) => {
-            const panels = labGroup.areas
-              .map((area) => ({ area, rows: results.filter((r) => r.body_area === area) }))
-              .filter((p) => p.rows.length > 0);
-            if (panels.length === 0) return null;
-            return (
-              <div key={labGroup.title}>
-                <h3
-                  style={{
-                    marginTop: 20,
-                    marginBottom: 4,
-                    fontWeight: 800,
-                    fontSize: 18,
-                    paddingBottom: 4,
-                    borderBottom: "2px solid var(--ink)",
-                  }}
-                >
-                  {labGroup.title}
-                </h3>
-                {panels.map(({ area, rows }) => (
-                  <div key={area} style={{ marginTop: 6 }}>
-                    {panels.length > 1 && (
-                      <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>
-                        {labGroup.areaTitles[area] || area}
-                      </div>
-                    )}
-                    <RowList id={id} rows={rows} pageCount={pageCount} />
-                  </div>
-                ))}
-              </div>
-            );
-          })}
-          {ungroupedResults(results).length > 0 && (
-            <>
-              <h3
-                style={{
-                  marginTop: 20,
-                  marginBottom: 4,
-                  fontWeight: 800,
-                  fontSize: 18,
-                  paddingBottom: 4,
-                  borderBottom: "2px solid var(--ink)",
-                }}
-              >
-                Other results
-              </h3>
-              <RowList id={id} rows={ungroupedResults(results)} pageCount={pageCount} />
-            </>
-          )}
-        </>
-      )}
+          return <EditableResults id={id} pageCount={pageCount} sections={sections} />;
+        }
+        const sections = [];
+        for (const labGroup of LAB_GROUPS) {
+          const panels = labGroup.areas
+            .map((area) => ({ area, rows: results.filter((r) => r.body_area === area) }))
+            .filter((p) => p.rows.length > 0);
+          if (panels.length === 0) continue;
+          if (panels.length === 1) {
+            sections.push({ title: labGroup.title, rows: panels[0].rows });
+          } else {
+            for (const { area, rows } of panels) {
+              sections.push({
+                title: labGroup.title,
+                subtitle: labGroup.areaTitles[area] || area,
+                rows,
+              });
+            }
+          }
+        }
+        const ungrouped = ungroupedResults(results);
+        if (ungrouped.length > 0) sections.push({ title: "Other results", rows: ungrouped });
+        return <EditableResults id={id} pageCount={pageCount} sections={sections} />;
+      })()}
       {results.length === 0 && (
         <p className="small">
           No numbers were read from this report. Its key lines are saved below.
