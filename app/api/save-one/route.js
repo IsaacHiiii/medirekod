@@ -33,11 +33,14 @@ export async function POST(request) {
     const keptPages = kept.map((i) => pages[i]);
 
     // Name check within this report: two names printed on its pages
+    // Name check within this report: names that differ only by
+    // capitalisation are the same name (Bangkok prints ALL CAPS, Singapore
+    // labs print Title Case) — grouped, never asked.
     const names = new Map();
     jsons.forEach((pj, i) => {
       const n = pj?.report?.patient?.name;
       if (n == null || String(n).trim() === "") return;
-      const key = String(n).trim();
+      const key = String(n).trim().toUpperCase();
       if (!names.has(key)) names.set(key, []);
       names.get(key).push(i + 1);
     });
