@@ -34,14 +34,33 @@ export default function AddReport() {
         jsons.push(res.json);
         setProgress({ done: i + 1, total: pages.length });
 
-        // Live facts from the pages read so far (design 4b-reading)
+        // Live facts from the pages read so far (design 4b-reading). The
+        // facts track the report currently being read: when a new printed
+        // date appears (the pile moves to the next report), What it is /
+        // Date / From switch to it, mirroring the date-split that saves
+        // each report separately.
         const pageReport = res.json.report || {};
-        setFacts((prev) => ({
-          type: prev?.type || pageReport.type || null,
-          date: prev?.date || pageReport.date_as_printed || null,
-          provider: prev?.provider || pageReport.provider || null,
-          results: (prev?.results || 0) + (res.json.results?.length || 0),
-        }));
+        setFacts((prev) => {
+          const pageDate = pageReport.date ?? null;
+          const reportChanged =
+            prev === null || (pageDate !== null && pageDate !== prev.dateKey);
+          if (reportChanged) {
+            return {
+              dateKey: pageDate,
+              type: pageReport.type || null,
+              date: pageReport.date_as_printed || pageDate,
+              provider: pageReport.provider || null,
+              reportsFound: (prev?.reportsFound || 0) + 1,
+              results: prev?.results || 0,
+            };
+          }
+          return {
+            ...prev,
+            type: prev.type || pageReport.type || null,
+            provider: prev.provider || pageReport.provider || null,
+            results: prev.results + (res.json.results?.length || 0),
+          };
+        });
       }
 
       // Split by printed date, merge and save each report
@@ -108,7 +127,11 @@ export default function AddReport() {
 
         {facts && (
           <div className="rows" style={{ marginTop: 24 }}>
-            <FactRow label="What it is" value={facts.type} />
+            <FactRow
+              label="Reports found in this pile"
+              value={facts.reportsFound > 0 ? `${facts.reportsFound} so far` : null}
+            />
+            <FactRow label="Now reading" value={facts.type} />
             <FactRow label="Date" value={facts.date} />
             <FactRow label="From" value={facts.provider} />
             <FactRow
