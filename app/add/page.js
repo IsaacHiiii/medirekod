@@ -10,9 +10,10 @@ export default function AddReport() {
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [skipped, setSkipped] = useState(null); // page numbers not saved
-  const [dupes, setDupes] = useState(null); // { pages, jsons, duplicates }
-  const [nameCheck, setNameCheck] = useState(null); // { pages, jsons, names, idName }
+  const [dupes, setDupes] = useState(null); // { pending, res, rest, savedSoFar }
+  const [nameCheck, setNameCheck] = useState(null); // { pending, res, rest, savedSoFar }
   const [error, setError] = useState(null);
+  const [partialError, setPartialError] = useState(null); // failure after some saves
   const [stale, setStale] = useState(false); // save done but screen didn't move
 
   // Safety net: if the save request finished but the screen didn't move on
@@ -35,6 +36,8 @@ export default function AddReport() {
   async function handleFiles(fileList) {
     const files = Array.from(fileList);
     if (files.length === 0) return;
+    const savedSoFar = []; // reports saved as we go
+    const skippedSoFar = []; // pages with nothing on them
     try {
       const pages = await filesToPageImages(files);
       if (pages.length === 0) throw new Error("No pages found in those files.");
@@ -42,11 +45,27 @@ export default function AddReport() {
       setProgress({ done: 0, total: pages.length });
       setFacts(null);
 
-      // Read one page at a time so the person can see real progress,
-      // and one bad page stops everything before anything is saved.
-      // Each step has a timeout so the screen can never hang forever on a
-      // full progress bar: a lost connection becomes an error you can read.
+      // Read one page at a time and SAVE each report as soon as its pages
+      // complete (a new printed date starts a new report). A failure partway
+      // only loses pages after the last saved report.
       const jsons = [];
+      let groupStart = 0; // index where the current report's pages began
+      let groupDate = null;
+
+      async function saveCompletedGroup(endIndex, confirm) {
+        const groupJsons = jsons.slice(groupStart, endIndex);
+        const groupPages = pages.slice(groupStart, endIndex);
+        const res = await fetchWithTimeout("/api/save-one", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm }),
+        });
+        if (res.error) throw new Error(res.error);
+        if (res.droppedPages?.length) skippedSoFar.push(...res.droppedPages);
+        if (res.saved) savedSoFar.push(res.saved);
+        return res;
+      }
+
       for (let i = 0; i < pages.length; i++) {
         setProgress((p) => ({ ...p, stage: "reading" }));
         const res = await fetchWithTimeout("/api/read-one", {
@@ -61,8 +80,7 @@ export default function AddReport() {
         // Live facts from the pages read so far (design 4b-reading). The
         // facts track the report currently being read: when a new printed
         // date appears (the pile moves to the next report), What it is /
-        // Date / From switch to it, mirroring the date-split that saves
-        // each report separately.
+        // Date / From switch to it, mirroring the incremental save.
         const pageReport = res.json.report || {};
         setFacts((prev) => {
           const pageDate = pageReport.date ?? null;
@@ -76,6 +94,7 @@ export default function AddReport() {
               provider: pageReport.provider || null,
               reportsFound: (prev?.reportsFound || 0) + 1,
               results: prev?.results || 0,
+              savedCount: (prev?.savedCount || 0),
             };
           }
           return {
@@ -85,40 +104,70 @@ export default function AddReport() {
             results: prev.results + (res.json.results?.length || 0),
           };
         });
+
+        // A new printed date means the previous report's pages are complete:
+        // save them now. Pages with no date continue the current report.
+        const pageDate = pageReport.date ?? null;
+        const isNewDate =
+          jsons.length > 1 &&
+          pageDate !== null &&
+          pageDate !== groupDate &&
+          groupDate !== null;
+        const isSameKnownDate =
+          pageDate !== null && groupDate === null ? true : false;
+
+        if (isNewDate) {
+          setProgress((p) => ({ ...p, stage: "saving" }));
+          const saveRes = await saveCompletedGroup(i);
+          setProgress((p) => ({ ...p, stage: "reading" }));
+          if (saveRes.nameCheck || saveRes.duplicate) {
+            // Ask before continuing with the rest of the pile. The pages and
+            // readings so far are kept so the person's answer can resume.
+            setNameCheck({
+              pending: { jsons: jsons.slice(0, i), pages: pages.slice(0, i) },
+              rest: { jsons: [], pages: pages.slice(i) },
+              res: saveRes,
+              i,
+              savedSoFar,
+            });
+            setProgress(null);
+            return;
+          }
+          setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
+          groupStart = i;
+          groupDate = pageDate;
+        } else if (jsons.length === 1) {
+          groupDate = pageDate;
+        }
       }
 
-      // Split by printed date, merge and save each report. Duplicate
-      // reports (already saved) come back un-saved for the person to confirm.
+      // Save the final group
       setProgress((p) => ({ ...p, stage: "saving" }));
-      let result = await fetchWithTimeout("/api/save-reports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pages, jsons }),
-      });
-      if (result.error) throw new Error(result.error);
-
-      // Pages printing different patient names: the person decides
-      // before anything is saved (show-not-judge).
-      if ((result.names || []).length > 1) {
-        setNameCheck({ pages, jsons, names: result.names, idName: result.idName });
-        setProgress(null);
+      const finalRes = await saveCompletedGroup(jsons.length);
+      setProgress(null);
+      if (finalRes.nameCheck || finalRes.duplicate) {
+        setNameCheck({
+          pending: { jsons, pages },
+          rest: null,
+          res: finalRes,
+          i: jsons.length,
+          savedSoFar,
+        });
         return;
       }
-
-      if ((result.duplicates || []).length > 0) {
-        // Keep the read result around so confirming can re-save from it
-        setDupes({ pages, jsons, duplicates: result.duplicates });
-        setSavedList(result.saved || []);
-        setSkipped(result.skipped || []);
-        setProgress(null);
-        return;
-      }
-
-      setSavedList(result.saved || []);
-      setSkipped(result.skipped || []);
+      setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+      setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+      setFacts(null);
     } catch (err) {
       setProgress(null);
-      setError(err.message);
+      setFacts(null);
+      // What was already saved stays saved — say so plainly
+      setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+      setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+      setPartialError({
+        message: err.message,
+        savedCount: savedSoFar.length,
+      });
     }
   }
 
@@ -130,47 +179,37 @@ export default function AddReport() {
     setDupes(null);
     setNameCheck(null);
     setError(null);
+    setPartialError(null);
   }
 
-  // "All these reports are his" — save with the name conflict confirmed
-  async function confirmNames() {
-    const { pages, jsons } = nameCheck;
+  // After the person answers a name-check or duplicate question mid-pile,
+  // save the pending group with confirmation. Earlier reports were already
+  // saved; the rest of the pile was never read, so they re-add the pages.
+  async function resolvePending(confirm) {
+    const { pending, res } = nameCheck || dupes;
+    const savedSoFar = (nameCheck || dupes).savedSoFar || [];
+    const wasNameCheck = Boolean(nameCheck);
     setNameCheck(null);
-    setProgress({ done: pages.length, total: pages.length, stage: "saving" });
-    const result = await fetchWithTimeout("/api/save-reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pages, jsons, confirmNames: true }),
-    });
-    setProgress(null);
-    if (result.error) {
-      setError(result.error);
-      return;
-    }
-    setSavedList(result.saved || []);
-    setSkipped(result.skipped || []);
-    if ((result.duplicates || []).length > 0) {
-      setDupes({ pages, jsons, duplicates: result.duplicates });
-    }
-  }
-
-  // "Save it anyway" for a duplicate: re-run the save with confirmation
-  async function confirmDuplicates() {
-    const { pages, jsons } = dupes;
     setDupes(null);
-    setSavedList(null);
-    setSkipped(null);
-    const result = await fetchWithTimeout("/api/save-reports", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ pages, jsons, confirmDuplicates: true }),
-    });
-    if (result.error) {
-      setError(result.error);
+    if (!confirm) {
+      setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
       return;
     }
-    setSavedList(result.saved || []);
-    setSkipped(result.skipped || []);
+    const saveRes = await fetchWithTimeout("/api/save-one", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsons: pending.jsons,
+        pages: pending.pages,
+        confirm,
+      }),
+    });
+    if (saveRes.error) {
+      setError(saveRes.error);
+      return;
+    }
+    if (saveRes.saved) savedSoFar.push(saveRes.saved);
+    setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
   }
 
   if (progress) {
@@ -225,6 +264,10 @@ export default function AddReport() {
               label="Reports found in this pile"
               value={facts.reportsFound > 0 ? `${facts.reportsFound} so far` : null}
             />
+            <FactRow
+              label="Saved already"
+              value={facts.savedCount > 0 ? `${facts.savedCount} report${facts.savedCount === 1 ? "" : "s"}` : null}
+            />
             <FactRow label="Now reading" value={facts.type} />
             <FactRow label="Date" value={facts.date} />
             <FactRow label="From" value={facts.provider} />
@@ -253,6 +296,8 @@ export default function AddReport() {
   }
 
   if (nameCheck) {
+    const { names, idName } = nameCheck.res.nameCheck;
+    const savedCount = nameCheck.savedSoFar?.length || 0;
     return (
       <div className="page">
         <div className="top-bar">
@@ -261,7 +306,7 @@ export default function AddReport() {
         <h1 style={{ fontSize: 26 }}>Two different names on these pages</h1>
         <div className="strong-box" style={{ marginTop: 16 }}>
           <p>The pages you added print more than one patient name:</p>
-          {nameCheck.names.map((n) => (
+          {names.map((n) => (
             <p key={n.name} style={{ marginTop: 8 }}>
               <strong>{n.name}</strong>
               <br />
@@ -270,22 +315,35 @@ export default function AddReport() {
               </span>
             </p>
           ))}
-          {nameCheck.idName && (
+          {idName && (
             <p className="small" style={{ marginTop: 8 }}>
-              My ID says: {nameCheck.idName}
+              My ID says: {idName}
             </p>
           )}
           <p className="small" style={{ marginTop: 8 }}>
             A report that belongs to someone else would mix their results into
-            these graphs. Nothing has been saved yet.
+            these graphs.
           </p>
         </div>
+        {savedCount > 0 && (
+          <p className="small" style={{ marginTop: 8 }}>
+            {savedCount} earlier report{savedCount === 1 ? " was" : "s were"} already saved.
+            The unread pages after this report weren&apos;t added — add them
+            again after you&apos;ve checked.
+          </p>
+        )}
         <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
-          <button className="primary-button" onClick={confirmNames}>
-            All these reports are his — save them
+          <button
+            className="primary-button"
+            onClick={() => resolvePending(true)}
+          >
+            This report is his too — save it
           </button>
-          <button className="secondary-button" onClick={reset}>
-            Don&apos;t save — I&apos;ll check the pages
+          <button
+            className="secondary-button"
+            onClick={() => resolvePending(false)}
+          >
+            Don&apos;t save it — I&apos;ll check the pages
           </button>
         </div>
         <p className="footer-note">
@@ -297,8 +355,8 @@ export default function AddReport() {
   }
 
   if (dupes) {
-    const d = dupes.duplicates[0];
-    const more = dupes.duplicates.length - 1;
+    const d = dupes.res.duplicate;
+    const savedCount = dupes.savedSoFar?.length || 0;
     return (
       <div className="page">
         <div className="top-bar">
@@ -311,22 +369,23 @@ export default function AddReport() {
             , dated <strong>{d.date || "the same date"}</strong>, with{" "}
             {d.count} results, is already in your reports.
           </p>
-          {more > 0 && (
-            <p className="small" style={{ marginTop: 8 }}>
-              {more} more duplicate{more === 1 ? "" : "s"} like this
-              {more === 1 ? " was" : " were"} also found.
-            </p>
-          )}
           <p className="small" style={{ marginTop: 8 }}>
             Saving the same report twice puts every number twice in your tests
             and graphs.
           </p>
         </div>
+        {savedCount > 0 && (
+          <p className="small" style={{ marginTop: 8 }}>
+            {savedCount} earlier report{savedCount === 1 ? " was" : "s were"} saved from this
+            pile. The unread pages after the duplicate weren&apos;t added — add
+            them again if you want them.
+          </p>
+        )}
         <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
-          <button className="primary-button" onClick={reset}>
+          <button className="primary-button" onClick={() => resolvePending(false)}>
             Don&apos;t save it again
           </button>
-          <button className="secondary-button" onClick={confirmDuplicates}>
+          <button className="secondary-button" onClick={() => resolvePending(true)}>
             Save it anyway
           </button>
         </div>
@@ -345,7 +404,25 @@ export default function AddReport() {
           <a href="/">← My reports</a>
         </div>
         <h1>✓ Saved</h1>
-        {savedList.length === 1 ? (
+        {partialError ? (
+          <>
+            <p style={{ marginTop: 16 }}>
+              {partialError.savedCount > 0
+                ? `${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before the problem. Everything saved stays saved.`
+                : "Nothing was saved."}
+            </p>
+            <div className="box" style={{ marginTop: 12, borderColor: "var(--orange)" }}>
+              <strong>The reading stopped</strong>
+              <p className="small" style={{ marginTop: 4 }}>
+                {partialError.message}
+              </p>
+              <p className="small" style={{ marginTop: 4 }}>
+                Add the pages that weren&apos;t read yet, starting from where it
+                stopped.
+              </p>
+            </div>
+          </>
+        ) : savedList.length === 1 ? (
           <p style={{ marginTop: 16 }}>
             {savedList[0].count} results were added to your reports.
           </p>
