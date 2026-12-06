@@ -258,18 +258,20 @@ export default function AddReport() {
 
 function FactRow({ label, value }) {
   return (
-    <div className="row">
-      <span className="small">{label}</span>
+    <div className="row" style={{ paddingTop: 12, paddingBottom: 12 }}>
+      <span className="small">
+        {value ? `✓ ${label}` : label}
+      </span>
       {value ? (
         <div
           className="fact-pop"
           key={value}
-          style={{ fontWeight: 700, marginTop: 2 }}
+          style={{ fontWeight: 700, fontSize: 18, marginTop: 3, lineHeight: 1.35 }}
         >
-          ✓ {value}
+          {value}
         </div>
       ) : (
-        <div className="small" style={{ marginTop: 2 }}>
+        <div className="small" style={{ marginTop: 3 }}>
           Still looking…
         </div>
       )}
