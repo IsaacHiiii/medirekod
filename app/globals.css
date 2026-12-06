@@ -1,0 +1,168 @@
+/* Design tokens from design/README.md */
+:root {
+  --paper: #f4f1e8;
+  --sheet: #fffdf7;
+  --ink: #1c1b18;
+  --muted: #5f5a50;
+  --border: #d6cfbf;
+  --rule: #e1dacb;
+  --blue: #223f7a;
+  --orange: #b4411a;
+  --band: #ede7d9;
+  --band-edge: #8a8477;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  color: var(--ink);
+  background: var(--paper);
+  font-family: var(--font-text), sans-serif;
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Numbers, dates, ranges, phone numbers */
+.mono {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  color: var(--blue);
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+/* Mobile-first: centre at about 480 px on laptops */
+.page {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px 96px;
+}
+
+/* Page title: 32 px / 800 */
+h1 {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+/* Section heading: 18 px / 800 with a 2 px ink line under it */
+h2 {
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.3;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--ink);
+  margin: 24px 0 8px;
+}
+
+h3 {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.small {
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Primary button: 60 px tall, action blue, white text */
+.primary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 60px;
+  border: none;
+  border-radius: 6px;
+  background: var(--blue);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Secondary button: 52 px, sheet background, 2 px blue border */
+.secondary-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  border: 2px solid var(--blue);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--blue);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Box: sheet background with border */
+.box {
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+/* Allergy-style box: 3 px ink border */
+.strong-box {
+  background: var(--sheet);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+  padding: 16px;
+}
+
+/* Rows separated by 1 px rule lines */
+.rows {
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.row {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--rule);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.out-of-range {
+  color: var(--orange);
+}
+
+.footer-note {
+  margin-top: 32px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Top bar: back link on the left, action on the right */
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
