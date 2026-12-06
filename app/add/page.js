@@ -24,13 +24,16 @@ export default function AddReport() {
 
       // Read one page at a time so the person can see real progress,
       // and one bad page stops everything before anything is saved.
+      // Each step has a timeout so the screen can never hang forever on a
+      // full progress bar: a lost connection becomes an error you can read.
       const jsons = [];
       for (let i = 0; i < pages.length; i++) {
-        const res = await fetch("/api/read-one", {
+        setProgress((p) => ({ ...p, stage: "reading" }));
+        const res = await fetchWithTimeout("/api/read-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ image: pages[i] }),
-        }).then((r) => r.json());
+        });
         if (res.error) throw new Error(res.error);
         jsons.push(res.json);
         setProgress({ done: i + 1, total: pages.length });
@@ -65,12 +68,16 @@ export default function AddReport() {
       }
 
       // Split by printed date, merge and save each report
-      const { saved, skipped } = await fetch("/api/save-reports", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ pages, jsons }),
-      }).then((r) => r.json());
-      if (saved?.error) throw new Error(saved.error);
+      setProgress((p) => ({ ...p, stage: "saving" }));
+      const { saved, skipped, error: saveError } = await fetchWithTimeout(
+        "/api/save-reports",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pages, jsons }),
+        }
+      );
+      if (saveError) throw new Error(saveError);
       setSavedList(saved || []);
       setSkipped(skipped || []);
     } catch (err) {
@@ -99,11 +106,17 @@ export default function AddReport() {
 
         <div className="reading-section">
           <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>
-            Page{" "}
-            <span className="page-count" key={progress.done}>
-              {progress.done}
-            </span>{" "}
-            of {progress.total}
+            {progress.stage === "saving" ? (
+              "Saving your reports…"
+            ) : (
+              <>
+                Page{" "}
+                <span className="page-count" key={progress.done}>
+                  {progress.done}
+                </span>{" "}
+                of {progress.total}
+              </>
+            )}
           </div>
           <div
             className="progress-track"
@@ -341,4 +354,22 @@ function WaitingFact({ done, total }) {
       <p style={{ marginTop: 2 }}>{fact}</p>
     </div>
   );
+}
+
+// fetch + JSON with a timeout, so a lost server or a stuck request surfaces
+// as a readable error instead of a screen that hangs forever.
+async function fetchWithTimeout(url, options, timeoutMs = 120000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { ...options, signal: controller.signal });
+    return await res.json();
+  } catch (err) {
+    if (err.name === "AbortError") {
+      return { error: "The app stopped responding. Try again, or add fewer pages at once." };
+    }
+    return { error: "Could not reach the app. Is it still running?" };
+  } finally {
+    clearTimeout(timer);
+  }
 }
