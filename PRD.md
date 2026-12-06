@@ -306,11 +306,13 @@ Pick 5 reports that cover the range: the oldest, the newest, the 20-page 2023 sc
 
 | # | Report (year, provider) | Values on report | Right before checking | Notes |
 | --- | --- | --- | --- | --- |
-| 1 |  |  |  |  |
-| 2 |  |  |  |  |
-| 3 |  |  |  |  |
-| 4 |  |  |  |  |
-| 5 |  |  |  |  |
+| 1 | 2011, PATHLAB | 25 | Checked against paper, looked right | 5-year pile uploaded at once; split by date correctly |
+| 2 | 2012, Pathology And Clinical Laboratory Pte. Ltd. | 25 | Checked against paper, looked right | Duplicate guard tested: re-uploads ask first |
+| 3 | 2013, Raffles Medical Group Jurong East | 20 | Checked against paper, looked right | Doctor's name read correctly; single-page report |
+| 4 | 2014, RafflesDiagnostica | 21 | Checked against paper, looked right | — |
+| 5 | 2015, RafflesDiagnostica | 21 | Checked against paper, looked right | Reference wording matched the lab's own |
+
+Checked 6 Dec 2026, evening, by Isaac against the paper reports. The 2023 20-page screening report was not yet added at this point; add it in stage 2.
 
 ## Risks and open questions
 
