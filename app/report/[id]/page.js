@@ -3,6 +3,7 @@ import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
 import ConfirmValue from "../../confirm-value";
+import EditValue from "../../edit-value";
 
 export const dynamic = "force-dynamic";
 
@@ -267,7 +268,15 @@ function ResultRow({ r, id, pageCount }) {
         ]
           .filter(Boolean)
           .join(" · ")}
-        {r.verified_by_person ? (
+        {r.corrected_by_person ? (
+          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+            {" "}· corrected by you (AI read:{" "}
+            <span className="mono">
+              {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
+            </span>
+            )
+          </span>
+        ) : r.verified_by_person ? (
           <span style={{ color: "var(--blue)", fontWeight: 700 }}>
             {" "}· you checked the paper
           </span>
@@ -277,7 +286,7 @@ function ResultRow({ r, id, pageCount }) {
           </span>
         ) : null}
       </div>
-      <div style={{ marginTop: 4 }}>
+      <div style={{ marginTop: 4, display: "flex", gap: 12, alignItems: "center" }}>
         <a
           href={`/api/page/${id}/${r.page}`}
           target="_blank"
@@ -286,6 +295,7 @@ function ResultRow({ r, id, pageCount }) {
         >
           {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
         </a>
+        <EditValue reportId={id} r={r} />
       </div>
       {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
     </div>
