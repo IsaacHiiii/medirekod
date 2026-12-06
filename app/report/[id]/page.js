@@ -1,5 +1,6 @@
 import { loadReport, listReports } from "@/lib/store";
 import Link from "next/link";
+import DeleteReport from "../../delete-report";
 
 export const dynamic = "force-dynamic";
 
@@ -221,6 +222,10 @@ export default async function ReportPage({ params }) {
           </div>
         </>
       )}
+
+      <div style={{ marginTop: 24, textAlign: "center" }}>
+        <DeleteReport id={id} />
+      </div>
 
       <p className="footer-note">
         Copied from your report as printed. Ask your doctor what the results

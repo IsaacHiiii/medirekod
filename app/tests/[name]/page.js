@@ -1,0 +1,189 @@
+import Link from "next/link";
+import TabBar from "../../TabBar";
+import TrendChart from "../../trend-chart";
+import PinButton from "../../pin-button";
+import { allResults, groupByTest, isOutOfRange } from "@/lib/results";
+import { loadPins } from "@/lib/pins";
+import { loadId } from "@/lib/id";
+
+export const dynamic = "force-dynamic";
+
+// A test page for every test (design 2b/2c): last result big, a graph
+// across the years, every reading with its range and provider, the original
+// page one tap away, and Add to Show doctor.
+export default async function TestPage({ params }) {
+  const { name: rawName } = await params;
+  const name = decodeURIComponent(rawName);
+  const tests = groupByTest(await allResults());
+  const test = tests.find((t) => t.standard_name === name);
+
+  if (!test) {
+    return (
+      <div className="page">
+        <h1>Test not found</h1>
+        <p style={{ marginTop: 12 }}>
+          <Link href="/tests">← Back to My tests</Link>
+        </p>
+      </div>
+    );
+  }
+
+  const pins = await loadPins();
+  const profile = await loadId();
+  const readings = test.readings;
+  const latest = readings[readings.length - 1];
+  const latestYear = latest.reportDate?.slice(0, 4);
+
+  // Dashed line where a medicine started (design 2c): medicines in My ID
+  // with a year, when this test's page is one of BP/glucose/cholesterol.
+  const medicineStarts = (profile?.medicines || [])
+    .filter((m) => m.since && /\d{4}/.test(m.since))
+    .map((m) => ({ name: m.name, year: m.since.match(/\d{4}/)[0] }))
+    .map((m) => ({ ...m, date: latest.reportDate?.replace(/^\d{4}/, m.year) }))
+    .filter((m, i, arr) => arr.findIndex((x) => x.date === m.date) === i);
+
+  const numeric = readings.filter((r) => r.number != null);
+  const textOnly = numeric.length === 0;
+
+  // Plain sentence about range history (show-not-judge: facts only)
+  const outCount = readings.filter(isOutOfRange).length;
+  const inCount = readings.length - outCount;
+  const sentence =
+    readings.length === 1
+      ? outCount
+        ? "Outside the lab's range on this report."
+        : latest.range_as_printed
+          ? "Inside the lab's range."
+          : "The lab didn't print a range."
+      : outCount === 0
+        ? `Inside the lab's range on all ${readings.length} reports.`
+        : outCount === readings.length
+          ? `Outside the lab's range on all ${readings.length} reports.`
+          : `Outside the lab's range on ${outCount} report${outCount === 1 ? "" : "s"}, inside it on ${inCount}.`;
+
+  // Shade only when every report printed the same plain range
+  const sameRange =
+    numeric.length > 0 &&
+    numeric.every((r) => r.range_low != null || r.range_high != null) &&
+    new Set(numeric.map((r) => `${r.range_low}|${r.range_high}`)).size === 1;
+
+  return (
+    <div className="page">
+      <div className="top-bar">
+        <Link href="/tests" className="small">
+          ← My tests
+        </Link>
+      </div>
+
+      <p className="small" style={{ fontWeight: 700 }}>{test.body_area}</p>
+      <h1>{test.standard_name}</h1>
+
+      <div className="reading-section" style={{ marginTop: 16 }}>
+        <span className="small">Last result, {latestYear}</span>
+        <div
+          className="mono"
+          style={{
+            fontSize: 44,
+            fontWeight: 700,
+            lineHeight: 1.2,
+            color: isOutOfRange(latest) ? "var(--orange)" : "var(--ink)",
+          }}
+        >
+          {latest.value_as_printed}
+          {latest.flag ? ` ${latest.flag}` : ""}
+        </div>
+        <span className="small">{latest.unit_as_printed || "—"} · {latest.reportProvider}</span>
+        <div style={{ marginTop: 6 }}>
+          <span
+            className="small"
+            style={{ color: isOutOfRange(latest) ? "var(--orange)" : "var(--muted)", fontWeight: 700 }}
+          >
+            {isOutOfRange(latest) ? "■ Outside the lab's range" : latest.range_as_printed ? "■ Inside the lab's range" : "■ The lab didn't print a range"}
+          </span>
+        </div>
+      </div>
+
+      <h2 style={{ marginTop: 24 }}>
+        {readings[0].reportDate?.slice(0, 4)} to {latestYear}
+      </h2>
+      {textOnly ? (
+        <p className="small">
+          This test&apos;s results are words, not numbers, so they&apos;re listed below
+          instead of a graph.
+        </p>
+      ) : (
+        <>
+          <TrendChart readings={readings} medicineStarts={[]} />
+          <p className="small" style={{ marginTop: 4 }}>
+            {readings.length} result{readings.length === 1 ? "" : "s"}.
+            {sameRange
+              ? " The shaded band is the range the labs printed."
+              : readings.some((r) => r.range_as_printed)
+                ? " The labs printed different ranges over the years, so no band is drawn. Each result below shows the range from its own report."
+                : " Your reports don't print a range for this test."}
+          </p>
+          {medicineStarts.length > 0 && (
+            <p className="small" style={{ marginTop: 4 }}>
+              ‡ {medicineStarts.map((m) => `${m.name} started ${m.year}`).join(", ")}
+            </p>
+          )}
+        </>
+      )}
+
+      <h2 style={{ marginTop: 24 }}>Every result ({readings.length})</h2>
+      <div className="rows">
+        {[...readings].reverse().map((r) => (
+          <div className="row" key={`${r.reportId}-${r.index}`}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
+              <strong className="mono">{r.reportDate?.slice(0, 4)}</strong>
+              <span
+                className="mono"
+                style={{
+                  fontSize: 22,
+                  fontWeight: 700,
+                  color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)",
+                }}
+              >
+                {r.value_as_printed}
+                {r.flag ? ` ${r.flag}` : ""}
+              </span>
+            </div>
+            <div className="small" style={{ marginTop: 2 }}>
+              {[
+                r.unit_as_printed,
+                r.range_as_printed ? `Reference ${r.range_as_printed}` : "Range not printed",
+                r.reportProvider,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </div>
+            <div>
+              <a
+                href={`/api/page/${r.reportId}/${r.page}`}
+                target="_blank"
+                rel="noreferrer"
+                className="small"
+              >
+                See the original page ↗
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <p className="small" style={{ marginTop: 16, borderLeft: "3px solid var(--ink)", paddingLeft: 10 }}>
+        {sentence}
+      </p>
+
+      <div style={{ marginTop: 16 }}>
+        <PinButton test={test.standard_name} pinned={pins.includes(test.standard_name)} />
+      </div>
+
+      <p className="footer-note">
+        Copied from your reports as printed. Ask your doctor what the results
+        mean.
+      </p>
+      <TabBar active="tests" />
+    </div>
+  );
+}

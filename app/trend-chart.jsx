@@ -1,0 +1,113 @@
+"use client";
+
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ResponsiveContainer,
+  ReferenceArea,
+  ReferenceLine,
+} from "recharts";
+
+// Trend graph: ink line with dots, orange dot for out-of-range results,
+// a shaded band only when every report printed the same plain range, and a
+// dashed blue line where a medicine started (PRD design rules).
+export default function TrendChart({ readings, medicineStarts = [] }) {
+  const data = readings
+    .filter((r) => r.number != null)
+    .map((r) => ({
+      date: r.reportDate,
+      year: r.reportDate?.slice(0, 4),
+      value: r.number,
+      unit: r.unit_as_printed,
+      valueAsPrinted: r.value_as_printed,
+      out: r.flag != null || outByRange(r),
+    }));
+
+  if (data.length === 0) return null; // text results: no graph
+
+  // Plain range printed on every reading, exactly the same: shade it
+  const sameRange =
+    data.length > 0 &&
+    readings.every((r) => r.range_low != null || r.range_high != null) &&
+    new Set(readings.map((r) => `${r.range_low}|${r.range_high}`)).size === 1;
+
+  const lows = readings.map((r) => r.range_low).filter((v) => v != null);
+  const highs = readings.map((r) => r.range_high).filter((v) => v != null);
+  const rangeLow = sameRange && lows.length ? Math.min(...lows) : null;
+  const rangeHigh = sameRange && highs.length ? Math.max(...highs) : null;
+
+  const values = data.map((d) => d.value);
+  const pad = (Math.max(...values) - Math.min(...values)) * 0.15 || 1;
+  let domainMin = Math.min(...values) - pad;
+  let domainMax = Math.max(...values) + pad;
+  if (rangeLow != null) domainMin = Math.min(domainMin, rangeLow);
+  if (rangeHigh != null) domainMax = Math.max(domainMax, rangeHigh);
+
+  return (
+    <div style={{ width: "100%", height: 220, marginTop: 8 }}>
+      <ResponsiveContainer>
+        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
+          {sameRange && rangeLow != null && rangeHigh != null && (
+            <ReferenceArea
+              y1={rangeLow}
+              y2={rangeHigh}
+              fill="var(--band)"
+              stroke="var(--band-edge)"
+              strokeDasharray="4 4"
+              fillOpacity={1}
+            />
+          )}
+          {medicineStarts.map((m) => (
+            <ReferenceLine
+              key={m.date}
+              x={m.date}
+              stroke="var(--blue)"
+              strokeDasharray="6 4"
+            />
+          ))}
+          <XAxis
+            dataKey="year"
+            tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
+            axisLine={{ stroke: "var(--border)" }}
+            tickLine={false}
+          />
+          <YAxis
+            domain={[domainMin, domainMax]}
+            tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
+            axisLine={false}
+            tickLine={false}
+            width={54}
+          />
+          <Tooltip
+            formatter={(value) => [value, ""]}
+            labelFormatter={(year) => year}
+            contentStyle={{
+              background: "var(--sheet)",
+              border: "1px solid var(--border)",
+              borderRadius: 6,
+              fontFamily: "var(--font-mono)",
+            }}
+          />
+          <Line
+            type="monotone"
+            dataKey="value"
+            stroke="var(--ink)"
+            strokeWidth={2}
+            dot={{ r: 4, fill: "var(--ink)" }}
+            activeDot={{ r: 6 }}
+          />
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
+function outByRange(r) {
+  if (r.number == null) return false;
+  if (r.range_low != null && r.number < r.range_low) return true;
+  if (r.range_high != null && r.number > r.range_high) return true;
+  return false;
+}
