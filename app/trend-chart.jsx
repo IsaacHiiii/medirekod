@@ -63,6 +63,19 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   const ticks = [];
   for (let t = tickMin; t <= tickMax + 1e-9; t += step) ticks.push(round(t));
 
+  // Time axis: years positioned by real date, so missing years show as
+  // honest gaps and the line is framed by the axis (not hugging edges)
+  const dates = data.map((d) => new Date(d.date + "T00:00:00").getTime()).filter((t) => !isNaN(t));
+  const firstYear = new Date(Math.min(...dates)).getFullYear();
+  const lastYear = new Date(Math.max(...dates)).getFullYear();
+  const yearTicks = [];
+  for (let y = firstYear; y <= lastYear; y++) yearTicks.push(new Date(y, 5, 1).getTime());
+  // Frame the data with half a year of margin on each side
+  const timeDomain = [
+    new Date(firstYear, 5, 1).getTime() - 180 * 86400000,
+    new Date(lastYear, 5, 1).getTime() + 180 * 86400000,
+  ];
+
   return (
     <div style={{ width: "100%", height: 220, marginTop: 8 }}>
       <ResponsiveContainer>
@@ -86,7 +99,12 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             />
           ))}
           <XAxis
-            dataKey="year"
+            dataKey="date"
+            type="number"
+            scale="time"
+            domain={timeDomain}
+            ticks={yearTicks}
+            tickFormatter={(v) => String(new Date(v).getFullYear())}
             tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
             axisLine={{ stroke: "var(--border)" }}
             tickLine={false}
