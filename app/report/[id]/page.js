@@ -3,38 +3,56 @@ import Link from "next/link";
 
 export const dynamic = "force-dynamic";
 
-// Results are grouped by the body area the reading assigned (PRD → Data),
-// in the PRD's own order, with friendly group titles.
-const GROUP_ORDER = [
-  "Body measurements",
-  "Sugar",
-  "Cholesterol",
-  "Liver",
-  "Kidney",
-  "Bone",
-  "Blood count",
-  "Thyroid",
-  "Tumour markers",
-  "Urine and stool",
-  "Infection screening",
+// Results grouped by lab discipline, the way labs print their panels.
+// Each discipline lists its panels (body areas from the reading) in order.
+const LAB_GROUPS = [
+  {
+    title: "Haematology",
+    areas: ["Blood count"],
+    areaTitles: { "Blood count": "Full blood count" },
+  },
+  {
+    title: "Biochemistry",
+    areas: [
+      "Sugar",
+      "Cholesterol",
+      "Liver",
+      "Kidney",
+      "Bone",
+      "Thyroid",
+      "Tumour markers",
+    ],
+    areaTitles: {
+      Sugar: "Sugar",
+      Cholesterol: "Cholesterol",
+      Liver: "Liver profile",
+      Kidney: "Kidney profile",
+      Bone: "Bone and minerals",
+      Thyroid: "Thyroid",
+      "Tumour markers": "Tumour markers",
+    },
+  },
+  {
+    title: "Urinalysis",
+    areas: ["Urine and stool"],
+    areaTitles: { "Urine and stool": "Urine and stool" },
+  },
+  {
+    title: "Serology",
+    areas: ["Infection screening"],
+    areaTitles: { "Infection screening": "Infection screening" },
+  },
+  {
+    title: "Body measurements",
+    areas: ["Body measurements"],
+    areaTitles: { "Body measurements": "Body measurements" },
+  },
 ];
 
-const GROUP_TITLES = {
-  "Body measurements": "Body measurements",
-  Sugar: "Sugar",
-  Cholesterol: "Cholesterol",
-  Liver: "Liver profile",
-  Kidney: "Kidney profile",
-  Bone: "Bone and minerals",
-  "Blood count": "Blood count",
-  Thyroid: "Thyroid",
-  "Tumour markers": "Tumour markers",
-  "Urine and stool": "Urine and stool",
-  "Infection screening": "Infection screening",
-};
+const ALL_AREAS = LAB_GROUPS.flatMap((g) => g.areas);
 
-function UNGROUPED(results) {
-  return results.filter((r) => !GROUP_ORDER.includes(r.body_area)).length;
+function ungroupedResults(results) {
+  return results.filter((r) => !ALL_AREAS.includes(r.body_area));
 }
 
 // The results page: every result read from a saved report, for checking
@@ -78,89 +96,60 @@ export default async function ReportPage({ params }) {
       </div>
 
       <h2>Results ({results.length})</h2>
-      {GROUP_ORDER.map((area) => {
-        const group = results.filter((r) => r.body_area === area);
-        if (group.length === 0) return null;
+      {LAB_GROUPS.map((labGroup) => {
+        const panels = labGroup.areas
+          .map((area) => ({ area, rows: results.filter((r) => r.body_area === area) }))
+          .filter((p) => p.rows.length > 0);
+        if (panels.length === 0) return null;
         return (
-          <div key={area}>
+          <div key={labGroup.title}>
             <h3
               style={{
-                marginTop: 16,
+                marginTop: 20,
                 marginBottom: 4,
                 fontWeight: 800,
                 fontSize: 18,
+                paddingBottom: 4,
+                borderBottom: "2px solid var(--ink)",
               }}
             >
-              {GROUP_TITLES[area] || area}
+              {labGroup.title}
             </h3>
-            <div className="rows">
-              {group.map((r) => (
-                <div className="row" key={r.index}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
-                    >
-                      {r.value_as_printed}
-                      {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
-                    </span>
+            {panels.map(({ area, rows }) => (
+              <div key={area} style={{ marginTop: 6 }}>
+                {panels.length > 1 && (
+                  <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>
+                    {labGroup.areaTitles[area] || area}
                   </div>
-                  <div className="small" style={{ marginTop: 2 }}>
-                    {[
-                      r.unit_as_printed,
-                      r.range_as_printed ? `Lab range ${r.range_as_printed}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    {!r.confident ? " · please check" : ""}
-                  </div>
-                  <div style={{ marginTop: 4 }}>
-                    <a href={`/api/page/${id}/${r.page}`} target="_blank" rel="noreferrer" className="small">
-                      {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
-                    </a>                  </div>
+                )}
+                <div className="rows">
+                  {rows.map((r) => (
+                    <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
+                  ))}
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         );
       })}
-      {UNGROUPED(results) > 0 && (
+      {ungroupedResults(results).length > 0 && (
         <>
-          <h3 style={{ marginTop: 16, marginBottom: 4, fontWeight: 800, fontSize: 18 }}>
+          <h3
+            style={{
+              marginTop: 20,
+              marginBottom: 4,
+              fontWeight: 800,
+              fontSize: 18,
+              paddingBottom: 4,
+              borderBottom: "2px solid var(--ink)",
+            }}
+          >
             Other results
           </h3>
           <div className="rows">
-            {results
-              .filter((r) => !GROUP_ORDER.includes(r.body_area))
-              .map((r) => (
-                <div className="row" key={r.index}>
-                  <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                    <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
-                    <span
-                      className="mono"
-                      style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
-                    >
-                      {r.value_as_printed}
-                      {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
-                    </span>
-                  </div>
-                  <div className="small" style={{ marginTop: 2 }}>
-                    {[
-                      r.unit_as_printed,
-                      r.range_as_printed ? `Lab range ${r.range_as_printed}` : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                    {!r.confident ? " · please check" : ""}
-                  </div>
-                  <div style={{ marginTop: 4 }}>
-                    <a href={`/api/page/${id}/${r.page}`} target="_blank" rel="noreferrer" className="small">
-                      {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
-                    </a>
-                  </div>
-                </div>
-              ))}
+            {ungroupedResults(results).map((r) => (
+              <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
+            ))}
           </div>
         </>
       )}
@@ -203,4 +192,40 @@ export default async function ReportPage({ params }) {
 
 export async function generateStaticParams() {
   return listReports().then((ids) => ids.map((id) => ({ id })));
+}
+
+function ResultRow({ r, id, pageCount }) {
+  return (
+    <div className="row">
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
+        <span
+          className="mono"
+          style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
+        >
+          {r.value_as_printed}
+          {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
+        </span>
+      </div>
+      <div className="small" style={{ marginTop: 2 }}>
+        {[
+          r.unit_as_printed,
+          r.range_as_printed ? `Lab range ${r.range_as_printed}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {!r.confident ? " · please check" : ""}
+      </div>
+      <div style={{ marginTop: 4 }}>
+        <a
+          href={`/api/page/${id}/${r.page}`}
+          target="_blank"
+          rel="noreferrer"
+          className="small"
+        >
+          {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
+        </a>
+      </div>
+    </div>
+  );
 }
