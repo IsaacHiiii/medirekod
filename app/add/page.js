@@ -277,8 +277,8 @@ function FactRow({ label, value }) {
   );
 }
 
-// Short plain lines to read while waiting. One per page, rotating; they pass
-// the time without anything moving on screen.
+// Short plain lines to read while waiting. One per page, rotating; tapping
+// shows the next. Health facts stay neutral trivia: no advice, ever.
 const WAITING_FACTS = [
   "Every number the app finds stays one tap away from the page it came from.",
   "Reports from different years become separate entries in My reports.",
@@ -288,6 +288,14 @@ const WAITING_FACTS = [
   "Blurry page? The app will ask you to check that number yourself.",
   "Old reports and new ones join the same graph when the test is the same.",
   "This app never says what results mean — that's your doctor's job.",
+  "Your heart beats about 100,000 times a day — roughly 2.5 billion beats in a lifetime.",
+  "An adult has about 5 litres of blood, and it travels 19,000 km a day through the body.",
+  "Red blood cells last about 4 months, so your blood is rebuilt many times a year.",
+  "Your body has about 600 muscles and 206 bones — babies are born with around 270.",
+  "The liver is the only human organ that can regrow most of itself.",
+  "Fingernails grow about 3.5 cm a year — about twice as fast as toenails.",
+  "Your kidneys filter your whole blood supply about 40 times a day.",
+  "Bones are about 4 times stronger than concrete, gram for gram.",
 ];
 
 function WaitingFact({ done, total }) {
