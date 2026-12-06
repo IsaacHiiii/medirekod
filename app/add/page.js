@@ -306,14 +306,24 @@ export default function AddReport() {
   if (nameCheck) {
     const { names, idName } = nameCheck.res.nameCheck;
     const savedCount = nameCheck.savedSoFar?.length || 0;
+    // The spellings differ only slightly (a typo or a lab variation) —
+    // say so, and show exactly which word differs, so the person can check
+    // the paper in seconds. The app never decides; the person always answers.
+    const nearMiss = names.length === 2 && spellingsNear(names[0].name, names[1].name);
     return (
       <div className="page">
         <div className="top-bar">
           <a href="/">← My reports</a>
         </div>
-        <h1 style={{ fontSize: 26 }}>Two different names on these pages</h1>
+        <h1 style={{ fontSize: 26 }}>
+          {nearMiss ? "Two spellings of the name" : "Two different names on these pages"}
+        </h1>
         <div className="strong-box" style={{ marginTop: 16 }}>
-          <p>The pages you added print more than one patient name:</p>
+          <p>
+            {nearMiss
+              ? "The pages print the patient's name with slightly different spellings:"
+              : "The pages you added print more than one patient name:"}
+          </p>
           {names.map((n) => (
             <p key={n.name} style={{ marginTop: 8 }}>
               <strong>{n.name}</strong>
@@ -323,6 +333,14 @@ export default function AddReport() {
               </span>
             </p>
           ))}
+          {nearMiss && (
+            <p className="small" style={{ marginTop: 8 }}>
+              Check the papers: if both spellings are really printed (labs do
+              spell names differently), it&apos;s the same person — save them.
+              If one is a misread, don&apos;t save this report; add that page
+              again as a clearer photo.
+            </p>
+          )}
           {idName && (
             <p className="small" style={{ marginTop: 8 }}>
               My ID says: {idName}
@@ -618,6 +636,59 @@ function WaitingFact({ done, total }) {
 
 // fetch + JSON with a timeout, so a lost server or a stuck request surfaces
 // as a readable error instead of a screen that hangs forever.
+// Two names that differ only by a small typo (or swapped letters) — used
+// only to word the question helpfully. Never decides anything: the ask
+// screen shows both spellings either way.
+function spellingsNear(a, b) {
+  const wa = String(a).toUpperCase().split(/\s+/);
+  const wb = String(b).toUpperCase().split(/\s+/);
+  if (wa.length !== wb.length) return false;
+  let diffs = 0;
+  for (let i = 0; i < wa.length; i++) {
+    if (wa[i] === wb[i]) continue;
+    diffs++;
+    const d = editDistance(wa[i], wb[i]);
+    // Short words: one misread letter or a transposition (KOW→KOU,
+    // SIEN→SEIN) is near; two letters apart (HII vs LIM) is different.
+    // Longer words get more tolerance.
+    if (wa[i].length <= 4 && d > 1 && !isTransposition(wa[i], wb[i])) return false;
+    if (wa[i].length > 4 && d > 2) return false;
+  }
+  return diffs <= 1;
+}
+
+function editDistance(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 99;
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [
+    i,
+    ...Array(b.length).fill(0),
+  ]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      dp[i][j] = Math.min(
+        dp[i - 1][j] + 1,
+        dp[i][j - 1] + 1,
+        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)
+      );
+    }
+  }
+  return dp[a.length][b.length];
+}
+
+// Two letters swapped next to each other (SIEN ↔ SEIN)
+function isTransposition(a, b) {
+  if (a.length !== b.length) return false;
+  const diffs = [];
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) diffs.push(i);
+    if (diffs.length > 2) return false;
+  }
+  if (diffs.length !== 2) return false;
+  const [i, j] = diffs;
+  return j === i + 1 && a[i] === b[j] && a[j] === b[i];
+}
+
 async function fetchWithTimeout(url, options, timeoutMs = 120000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
