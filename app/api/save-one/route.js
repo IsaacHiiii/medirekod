@@ -10,7 +10,7 @@ import { loadId } from "@/lib/id";
 // failure later never loses what was already saved.
 export async function POST(request) {
   try {
-    const { jsons, pages, confirm } = await request.json();
+    const { jsons, pages, confirm, answeredNames } = await request.json();
     if (!Array.isArray(jsons) || jsons.length === 0 || !Array.isArray(pages)) {
       return Response.json({ error: "Nothing was sent to save." });
     }
@@ -54,7 +54,15 @@ export async function POST(request) {
       if (!names.has(key)) names.set(key, []);
       names.get(key).push(i + 1);
     });
-    if (names.size > 1 && !confirm) {
+    // Spelling pairs the person already answered "his too" earlier in this
+    // upload: don't ask the same question twice
+    const answeredKeys = (answeredNames || []).map((pair) =>
+      pair.map((n) => nameKey(n)).sort().join("||")
+    );
+    const thisPairKey = [...names.keys()].sort().join("||");
+    const alreadyAnswered = answeredKeys.includes(thisPairKey);
+
+    if (names.size > 1 && !confirm && !alreadyAnswered) {
       const profile = await loadId();
       return Response.json({
         nameCheck: {

@@ -9,6 +9,10 @@ export default function AddReport() {
   // Mutable loop position for the resume path (refs survive across renders)
   const groupStartRef = useRef(0);
   const groupDateRef = useRef(null);
+  // Name spelling pairs the person already answered "his too" this upload:
+  // never ask the same question twice in one pile (session memory only —
+  // a fresh upload asks again).
+  const answeredNamesRef = useRef([]);
   const [progress, setProgress] = useState(null); // { done, total } while reading
   const [converting, setConverting] = useState(false); // PDF → page images
   const [convertingLabel, setConvertingLabel] = useState("Preparing pages…");
@@ -165,7 +169,12 @@ export default function AddReport() {
         const res = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm }),
+          body: JSON.stringify({
+            jsons: groupJsons,
+            pages: groupPages,
+            confirm,
+            answeredNames: answeredNamesRef.current,
+          }),
         });
         if (res.error) throw new Error(res.error);
         if (res.droppedPages?.length) skippedSoFar.push(...res.droppedPages);
@@ -264,6 +273,14 @@ export default function AddReport() {
     setNameCheck(null);
     setDupes(null);
 
+    // Remember this spelling pair for the rest of the upload
+    if (kind === "nameCheck" && save) {
+      const pair = res.nameCheck.names.map((n) => n.name).sort();
+      if (!answeredNamesRef.current.some((p) => p.join("|") === pair.join("|"))) {
+        answeredNamesRef.current.push(pair);
+      }
+    }
+
     try {
       // Save the questioned report if the person said yes; if not, record
       // it as "to check later" so it's easy to find and re-add afterwards.
@@ -277,7 +294,7 @@ export default function AddReport() {
         const saveRes = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true }),
+          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true, answeredNames: answeredNamesRef.current }),
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
         if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -372,7 +389,7 @@ export default function AddReport() {
             const saveRes = await fetchWithTimeout("/api/save-one", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ jsons: groupJsons, pages: groupPages }),
+              body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current }),
             });
             if (saveRes.error) throw new Error(saveRes.error);
             if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -410,7 +427,7 @@ export default function AddReport() {
       const finalRes = await fetchWithTimeout("/api/save-one", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsons: groupJsons, pages: groupPages }),
+        body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current }),
       });
       setProgress(null);
       if (finalRes.nameCheck || finalRes.duplicate) {
