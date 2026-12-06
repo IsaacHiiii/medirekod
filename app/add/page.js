@@ -292,7 +292,7 @@ const WAITING_FACTS = [
 
 function WaitingFact({ done, total }) {
   if (total < 2) return null;
-  const fact = WAITING_FACTS[(done - 1) % WAITING_FACTS.length];
+  const fact = WAITING_FACTS[Math.max(done - 1, 0) % WAITING_FACTS.length];
   return (
     <div className="waiting-fact" key={done}>
       <span className="small" style={{ fontWeight: 700 }}>
