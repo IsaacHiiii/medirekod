@@ -69,3 +69,11 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Design and UX skills
+
+- design/README.md and the current screens are the design; the design skills refine them and never redesign it. Where design/README.md is out of date (add-flow wording, long-form dates like "6 December 2026", blood pressure as two tests), the current screens are the source of truth.
+- The show-not-judge rule beats any design advice: no colours, words or icons that suggest a diagnosis or "good/bad".
+- Use the charting and recharts skills (with ponytail) when building or changing a graph.
+- After building or changing a flow, review it with the ux skill (graded against .agents/aw/ux.md first), then web-design-guidelines on the changed files. Fix Critical and High findings with the ponytail skill, keeping the current design and wording.
+- Use the impeccable skill only when the user asks, in operate mode, never bolder, overdrive, colorize, delight or animate unless the user asks.
