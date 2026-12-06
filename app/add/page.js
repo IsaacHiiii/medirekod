@@ -66,78 +66,88 @@ export default function AddReport() {
         return res;
       }
 
-      for (let i = 0; i < pages.length; i++) {
+      // Read pages 3 at a time (the vision model takes ~15-20s a page; the
+      // overlap is the only real speed-up available). Pages still merge and
+      // save in order: each parallel batch completes before the next starts,
+      // and the date-split/save logic runs inside that boundary.
+      const PARALLEL = 3;
+      for (let batchStart = 0; batchStart < pages.length; batchStart += PARALLEL) {
+        const batchEnd = Math.min(batchStart + PARALLEL, pages.length);
         setProgress((p) => ({ ...p, stage: "reading" }));
-        const res = await fetchWithTimeout("/api/read-one", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ image: pages[i] }),
-        });
-        if (res.error) throw new Error(res.error);
-        jsons.push(res.json);
-        setProgress({ done: i + 1, total: pages.length });
+        const responses = await Promise.all(
+          pages.slice(batchStart, batchEnd).map((image) =>
+            fetchWithTimeout("/api/read-one", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image }),
+            })
+          )
+        );
+        const firstError = responses.find((r) => r.error);
+        if (firstError) throw new Error(firstError.error);
 
-        // Live facts from the pages read so far (design 4b-reading). The
-        // facts track the report currently being read: when a new printed
-        // date appears (the pile moves to the next report), What it is /
-        // Date / From switch to it, mirroring the incremental save.
-        const pageReport = res.json.report || {};
-        setFacts((prev) => {
-          const pageDate = pageReport.date ?? null;
-          const reportChanged =
-            prev === null || (pageDate !== null && pageDate !== prev.dateKey);
-          if (reportChanged) {
+        for (let i = batchStart; i < batchEnd; i++) {
+          const res = responses[i - batchStart];
+          jsons.push(res.json);
+          setProgress({ done: i + 1, total: pages.length });
+
+          // Live facts from the pages read so far (design 4b-reading). The
+          // facts track the report currently being read.
+          const pageReport = res.json.report || {};
+          setFacts((prev) => {
+            const pageDate = pageReport.date ?? null;
+            const reportChanged =
+              prev === null || (pageDate !== null && pageDate !== prev.dateKey);
+            if (reportChanged) {
+              return {
+                dateKey: pageDate,
+                type: pageReport.type || null,
+                date: pageReport.date_as_printed || pageDate,
+                provider: pageReport.provider || null,
+                reportsFound: (prev?.reportsFound || 0) + 1,
+                results: prev?.results || 0,
+                savedCount: prev?.savedCount || 0,
+              };
+            }
             return {
-              dateKey: pageDate,
-              type: pageReport.type || null,
-              date: pageReport.date_as_printed || pageDate,
-              provider: pageReport.provider || null,
-              reportsFound: (prev?.reportsFound || 0) + 1,
-              results: prev?.results || 0,
-              savedCount: (prev?.savedCount || 0),
+              ...prev,
+              type: prev.type || pageReport.type || null,
+              provider: prev.provider || pageReport.provider || null,
+              results: prev.results + (res.json.results?.length || 0),
             };
-          }
-          return {
-            ...prev,
-            type: prev.type || pageReport.type || null,
-            provider: prev.provider || pageReport.provider || null,
-            results: prev.results + (res.json.results?.length || 0),
-          };
-        });
+          });
 
-        // A new printed date means the previous report's pages are complete:
-        // save them now. Pages with no date continue the current report.
-        const pageDate = pageReport.date ?? null;
-        const isNewDate =
-          jsons.length > 1 &&
-          pageDate !== null &&
-          pageDate !== groupDate &&
-          groupDate !== null;
-        const isSameKnownDate =
-          pageDate !== null && groupDate === null ? true : false;
+          // A new printed date means the previous report's pages are
+          // complete: save them now. Pages with no date continue the
+          // current report.
+          const pageDate = pageReport.date ?? null;
+          const isNewDate =
+            jsons.length > 1 &&
+            pageDate !== null &&
+            pageDate !== groupDate &&
+            groupDate !== null;
 
-        if (isNewDate) {
-          setProgress((p) => ({ ...p, stage: "saving" }));
-          const saveRes = await saveCompletedGroup(i);
-          setProgress((p) => ({ ...p, stage: "reading" }));
-          if (saveRes.nameCheck || saveRes.duplicate) {
-            // Ask before continuing with the rest of the pile. The pages and
-            // readings so far are kept so the person's answer can resume.
-            setNameCheck({
-              pending: { jsons: jsons.slice(0, i), pages: pages.slice(0, i) },
-              rest: { jsons: [], pages: pages.slice(i) },
-              res: saveRes,
-              i,
-              savedSoFar,
-            });
-            setProgress(null);
-            return;
+          if (isNewDate) {
+            setProgress((p) => ({ ...p, stage: "saving" }));
+            const saveRes = await saveCompletedGroup(i);
+            setProgress((p) => ({ ...p, stage: "reading" }));
+            if (saveRes.nameCheck || saveRes.duplicate) {
+              setNameCheck({
+                pending: { jsons: jsons.slice(0, i), pages: pages.slice(0, i) },
+                rest: { jsons: [], pages: pages.slice(i) },
+                res: saveRes,
+                i,
+                savedSoFar,
+              });
+              setProgress(null);
+              return;
+            }
+            setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
+            groupStart = i;
+            groupDate = pageDate;
+          } else if (jsons.length === 1) {
+            groupDate = pageDate;
           }
-          setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
-          groupStart = i;
-          groupDate = pageDate;
-        } else if (jsons.length === 1) {
-          groupDate = pageDate;
         }
       }
 
@@ -214,12 +224,10 @@ export default function AddReport() {
 
   if (progress) {
     const pct = Math.round((progress.done / progress.total) * 100);
+    // Reading state is modal: nothing to click, nowhere to navigate, so a
+    // mid-read tap can't interrupt the save.
     return (
       <div className="page">
-        <div className="top-bar">
-          <a href="/add">← My reports</a>
-        </div>
-
         <h1 style={{ fontSize: 26 }}>Reading your report…</h1>
 
         <div className="reading-section">
