@@ -10,6 +10,8 @@ export default function AddReport() {
   const groupStartRef = useRef(0);
   const groupDateRef = useRef(null);
   const [progress, setProgress] = useState(null); // { done, total } while reading
+  const [converting, setConverting] = useState(false); // PDF → page images
+  const [convertingLabel, setConvertingLabel] = useState("Preparing pages…");
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [skipped, setSkipped] = useState(null); // page numbers not saved
@@ -43,10 +45,18 @@ export default function AddReport() {
     if (files.length === 0) return;
     const savedSoFar = []; // reports saved as we go
     const skippedSoFar = []; // pages with nothing on them
+    // Lock the screen from the moment files are picked: PDF conversion can
+    // take seconds, and navigating away during it silently kills the upload.
+    const hasPdf = files.some((f) => f.type === "application/pdf");
+    setConvertingLabel(
+      hasPdf ? "Converting your PDF to page images…" : "Preparing pages…"
+    );
+    setConverting(true);
     try {
       const pages = await filesToPageImages(files);
       if (pages.length === 0) throw new Error("No pages found in those files.");
 
+      setConverting(false);
       setProgress({ done: 0, total: pages.length });
       setFacts(null);
 
@@ -214,6 +224,7 @@ export default function AddReport() {
         setProgress(null);
       }
     } catch (err) {
+      setConverting(false);
       setProgress(null);
       setFacts(null);
       // What was already saved stays saved — say so plainly
@@ -228,6 +239,7 @@ export default function AddReport() {
 
   function reset() {
     setProgress(null);
+    setConverting(false);
     setFacts(null);
     setSavedList(null);
     setSkipped(null);
@@ -435,6 +447,31 @@ export default function AddReport() {
   async function resolvePending(confirm) {
     if (pauseState) return answerPause(confirm);
     setSavedList(null);
+  }
+
+  if (converting) {
+    // Modal from the moment files are picked: PDF conversion takes seconds
+    // and navigating away during it silently kills the upload. Nothing is
+    // clickable until real progress takes over.
+    return (
+      <div className="page">
+        <h1 style={{ fontSize: 26 }}>Turning your document into pages…</h1>
+        <div className="reading-section" style={{ marginTop: 16 }}>
+          <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>
+            {convertingLabel}
+          </div>
+          <div
+            className="progress-track"
+            style={{ marginTop: 12, height: 10 }}
+          >
+            <div className="progress-sheen" />
+          </div>
+          <p className="small" style={{ marginTop: 10 }}>
+            A big PDF can take a little while. Please keep this screen open.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   if (progress) {
