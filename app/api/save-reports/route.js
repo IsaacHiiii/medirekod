@@ -1,17 +1,37 @@
 import { mergePages, splitPageIndexes } from "@/lib/merge";
-import { saveReport } from "@/lib/store";
+import { saveReport, listReports, loadReport, deleteReport } from "@/lib/store";
 
-// POST /api/save-reports — takes the pages and their readings, splits them
-// into reports by printed date, merges and saves each to private/.
+// POST /api/save-reports — body: { pages, jsons, confirmDuplicates?: true }.
+// Checks each new report against saved ones (same date + provider + mostly
+// the same tests). Without confirmDuplicates, duplicates are returned as
+// "duplicates" and nothing is written for them; the person then chooses.
 export async function POST(request) {
   try {
-    const { pages, jsons } = await request.json();
+    const { pages, jsons, confirmDuplicates } = await request.json();
     if (!Array.isArray(pages) || !Array.isArray(jsons) || pages.length === 0) {
       return Response.json({ error: "Nothing was sent to save." });
     }
 
+    // Saved reports to compare against (id -> small summary)
+    const savedSummaries = [];
+    for (const id of await listReports()) {
+      try {
+        const r = await loadReport(id);
+        savedSummaries.push({
+          id,
+          date: r.report?.date || null,
+          provider: r.report?.provider || null,
+          tests: new Set((r.results || []).map((x) => x.standard_name)),
+        });
+      } catch {
+        // unreadable entries can't be compared; leave them alone
+      }
+    }
+
     const saved = [];
     const skipped = [];
+    const duplicates = [];
+
     for (const idx of splitPageIndexes(jsons)) {
       // Guard, per page: a page with no date, no results and no key lines is
       // not a medical report (a photo, a blank page). Drop it rather than
@@ -32,14 +52,66 @@ export async function POST(request) {
         groupJsons,
         kept.map((i) => pages[i])
       );
+
+      const dupe = savedSummaries.find(
+        (s) =>
+          s.date != null &&
+          s.date === merged.report.date &&
+          (s.provider || "") === (merged.report.provider || "") &&
+          sameTests(s.tests, (merged.results || []).map((x) => x.standard_name))
+      );
+
+      if (dupe && !confirmDuplicates) {
+        duplicates.push({
+          id: dupe.id,
+          date: merged.report.date_as_printed || merged.report.date,
+          provider: merged.report.provider,
+          count: merged.results.length,
+        });
+        continue; // not saved yet — the person decides
+      }
+
       merged.id = await saveReport(
         merged,
         kept.map((i) => pages[i])
       );
+      savedSummaries.push({
+        id: merged.id,
+        date: merged.report.date || null,
+        provider: merged.report.provider || null,
+        tests: new Set((merged.results || []).map((x) => x.standard_name)),
+      });
       saved.push({ id: merged.id, date: merged.report.date, count: merged.results.length });
     }
-    return Response.json({ saved, skipped });
+    return Response.json({ saved, skipped, duplicates });
   } catch (error) {
-    return Response.json({ saved: { error: error.message } });
+    return Response.json({ error: error.message });
+  }
+}
+
+// Two test lists count as the same report when they overlap heavily: every
+// test in the shorter list appears in the longer one, and the longer one is
+// at most twice as long (partial upload of the same report still matches).
+function sameTests(a, b) {
+  if (a.size === 0 && b.length === 0) return true;
+  if (a.size === 0 || b.length === 0) return false;
+  const [short, long] = a.size <= b.length ? [a, b] : [new Set(b), [...a]];
+  const inLong = long.filter((t) => (short instanceof Set ? short.has(t) : short.includes(t)));
+  const shortSize = short instanceof Set ? short.size : short.length;
+  return (
+    inLong.length === shortSize && long.length <= shortSize * 2
+  );
+}
+
+// POST alternative: DELETE isn't body-friendly, so removal of a confirmed
+// duplicate's *old copy* is a separate action, kept for stage 2's delete UI.
+export async function DELETE(request) {
+  try {
+    const { id } = await request.json();
+    if (!/^\d+$/.test(id)) return Response.json({ error: "Bad id" }, { status: 400 });
+    await deleteReport(id);
+    return Response.json({ ok: true });
+  } catch (error) {
+    return Response.json({ error: error.message }, { status: 500 });
   }
 }

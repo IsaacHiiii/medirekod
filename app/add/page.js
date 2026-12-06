@@ -10,6 +10,7 @@ export default function AddReport() {
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [skipped, setSkipped] = useState(null); // page numbers not saved
+  const [dupes, setDupes] = useState(null); // { pages, jsons, duplicates }
   const [error, setError] = useState(null);
 
   async function handleFiles(fileList) {
@@ -67,19 +68,27 @@ export default function AddReport() {
         });
       }
 
-      // Split by printed date, merge and save each report
+      // Split by printed date, merge and save each report. Duplicate
+      // reports (already saved) come back un-saved for the person to confirm.
       setProgress((p) => ({ ...p, stage: "saving" }));
-      const { saved, skipped, error: saveError } = await fetchWithTimeout(
-        "/api/save-reports",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ pages, jsons }),
-        }
-      );
-      if (saveError) throw new Error(saveError);
-      setSavedList(saved || []);
-      setSkipped(skipped || []);
+      const result = await fetchWithTimeout("/api/save-reports", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pages, jsons }),
+      });
+      if (result.error) throw new Error(result.error);
+
+      if ((result.duplicates || []).length > 0) {
+        // Keep the read result around so confirming can re-save from it
+        setDupes({ pages, jsons, duplicates: result.duplicates });
+        setSavedList(result.saved || []);
+        setSkipped(result.skipped || []);
+        setProgress(null);
+        return;
+      }
+
+      setSavedList(result.saved || []);
+      setSkipped(result.skipped || []);
     } catch (err) {
       setProgress(null);
       setError(err.message);
@@ -91,7 +100,27 @@ export default function AddReport() {
     setFacts(null);
     setSavedList(null);
     setSkipped(null);
+    setDupes(null);
     setError(null);
+  }
+
+  // "Save it anyway" for a duplicate: re-run the save with confirmation
+  async function confirmDuplicates() {
+    const { pages, jsons } = dupes;
+    setDupes(null);
+    setSavedList(null);
+    setSkipped(null);
+    const result = await fetchWithTimeout("/api/save-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages, jsons, confirmDuplicates: true }),
+    });
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setSavedList(result.saved || []);
+    setSkipped(result.skipped || []);
   }
 
   if (progress) {
@@ -159,6 +188,48 @@ export default function AddReport() {
         )}
 
         <WaitingFact done={progress.done} total={progress.total} />
+      </div>
+    );
+  }
+
+  if (dupes) {
+    const d = dupes.duplicates[0];
+    const more = dupes.duplicates.length - 1;
+    return (
+      <div className="page">
+        <div className="top-bar">
+          <a href="/">← My reports</a>
+        </div>
+        <h1 style={{ fontSize: 26 }}>You already saved this report</h1>
+        <div className="strong-box" style={{ marginTop: 16 }}>
+          <p>
+            A report from <strong>{d.provider || "the same provider"}</strong>
+            , dated <strong>{d.date || "the same date"}</strong>, with{" "}
+            {d.count} results, is already in your reports.
+          </p>
+          {more > 0 && (
+            <p className="small" style={{ marginTop: 8 }}>
+              {more} more duplicate{more === 1 ? "" : "s"} like this
+              {more === 1 ? " was" : " were"} also found.
+            </p>
+          )}
+          <p className="small" style={{ marginTop: 8 }}>
+            Saving the same report twice puts every number twice in your tests
+            and graphs.
+          </p>
+        </div>
+        <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
+          <button className="primary-button" onClick={reset}>
+            Don&apos;t save it again
+          </button>
+          <button className="secondary-button" onClick={confirmDuplicates}>
+            Save it anyway
+          </button>
+        </div>
+        <p className="footer-note">
+          This app keeps your reports in one place. It doesn&apos;t give medical
+          advice.
+        </p>
       </div>
     );
   }
