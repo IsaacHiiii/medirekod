@@ -22,14 +22,15 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   const data = readings
     .filter((r) => r.number != null)
     .map((r) => ({
-      date: r.reportDate,
+      // Numeric timestamp: the time axis needs numbers, not date strings
+      date: new Date((r.reportDate || "") + "T00:00:00").getTime(),
       year: r.reportDate?.slice(0, 4),
       value: plotNumber(r, unit),
       printed: r.value_as_printed,
       printedUnit: r.unit_as_printed || "",
       out: r.flag != null || outByRange(r),
     }))
-    .filter((d) => d.value != null);
+    .filter((d) => d.value != null && !isNaN(d.date));
 
   if (data.length === 0) return null; // text results: no graph
 
@@ -65,7 +66,7 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
 
   // Time axis: years positioned by real date, so missing years show as
   // honest gaps and the line is framed by the axis (not hugging edges)
-  const dates = data.map((d) => new Date(d.date + "T00:00:00").getTime()).filter((t) => !isNaN(t));
+  const dates = data.map((d) => d.date).filter((t) => !isNaN(t));
   const firstYear = new Date(Math.min(...dates)).getFullYear();
   const lastYear = new Date(Math.max(...dates)).getFullYear();
   const yearTicks = [];
@@ -123,7 +124,7 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
               `${entry?.payload?.printed} ${entry?.payload?.printedUnit || ""}`.trim(),
               "",
             ]}
-            labelFormatter={(year) => year}
+            labelFormatter={(t) => new Date(t).getFullYear()}
             contentStyle={{
               background: "var(--sheet)",
               border: "1px solid var(--border)",
