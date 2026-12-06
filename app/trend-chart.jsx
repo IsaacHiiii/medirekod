@@ -51,6 +51,14 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   if (rangeLow != null) domainMin = Math.min(domainMin, rangeLow);
   if (rangeHigh != null) domainMax = Math.max(domainMax, rangeHigh);
 
+  // Round ticks: the axis marks step by a clean 1/2/5×10^k value, so the
+  // labels are readable numbers from the data's own scale (no 693/997 midpoints)
+  const step = niceStep((domainMax - domainMin) / 4);
+  const tickMin = Math.floor(domainMin / step) * step;
+  const tickMax = Math.ceil(domainMax / step) * step;
+  const ticks = [];
+  for (let t = tickMin; t <= tickMax + 1e-9; t += step) ticks.push(round(t));
+
   return (
     <div style={{ width: "100%", height: 220, marginTop: 8 }}>
       <ResponsiveContainer>
@@ -80,7 +88,8 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             tickLine={false}
           />
           <YAxis
-            domain={[domainMin, domainMax]}
+            domain={[round(domainMin), round(domainMax)]}
+            ticks={ticks}
             tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
             axisLine={false}
             tickLine={false}
@@ -118,4 +127,18 @@ function outByRange(r) {
   if (r.range_low != null && r.number < r.range_low) return true;
   if (r.range_high != null && r.number > r.range_high) return true;
   return false;
+}
+
+// A clean axis step (1, 2, 2.5, 5 × 10^k) for the requested rough step
+function niceStep(rough) {
+  if (!isFinite(rough) || rough <= 0) return 1;
+  const exp = Math.floor(Math.log10(rough));
+  const base = rough / Math.pow(10, exp);
+  const nice = base <= 1 ? 1 : base <= 2 ? 2 : base <= 2.5 ? 2.5 : base <= 5 ? 5 : 10;
+  return nice * Math.pow(10, exp);
+}
+
+// Trim float noise (0.050000000000001) for display
+function round(v) {
+  return Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 100) / 100;
 }
