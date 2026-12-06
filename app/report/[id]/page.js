@@ -2,8 +2,7 @@ import { loadReport, listReports } from "@/lib/store";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
-import ConfirmValue from "../../confirm-value";
-import EditValue from "../../edit-value";
+import RowList from "../../result-rows";
 
 export const dynamic = "force-dynamic";
 
@@ -127,11 +126,7 @@ export default async function ReportPage({ params }) {
               >
                 {section.name}
               </h3>
-              <div className="rows">
-                {section.rows.map((r) => (
-                  <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
-                ))}
-              </div>
+              <RowList id={id} rows={section.rows} pageCount={pageCount} />
             </div>
           ));
         })()
@@ -165,11 +160,7 @@ export default async function ReportPage({ params }) {
                         {labGroup.areaTitles[area] || area}
                       </div>
                     )}
-                    <div className="rows">
-                      {rows.map((r) => (
-                        <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
-                      ))}
-                    </div>
+                    <RowList id={id} rows={rows} pageCount={pageCount} />
                   </div>
                 ))}
               </div>
@@ -189,11 +180,7 @@ export default async function ReportPage({ params }) {
               >
                 Other results
               </h3>
-              <div className="rows">
-                {ungroupedResults(results).map((r) => (
-                  <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
-                ))}
-              </div>
+              <RowList id={id} rows={ungroupedResults(results)} pageCount={pageCount} />
             </>
           )}
         </>
@@ -243,61 +230,4 @@ export async function generateStaticParams() {
   return listReports().then((ids) => ids.map((id) => ({ id })));
 }
 
-function ResultRow({ r, id, pageCount }) {
-  const unsure = !r.confident;
-  return (
-    <div className="row" style={unsure ? { borderLeft: "3px solid var(--orange)", paddingLeft: 12 } : null}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-        <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
-        <span
-          className="mono"
-          style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
-        >
-          {r.value_as_printed ?? (
-            <span className="small" style={{ color: "var(--orange)", fontWeight: 700 }}>
-              no value read
-            </span>
-          )}
-          {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
-        </span>
-      </div>
-      <div className="small" style={{ marginTop: 2 }}>
-        {[
-          r.unit_as_printed,
-          r.range_as_printed ? `Reference ${r.range_as_printed}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · ")}
-        {r.corrected_by_person ? (
-          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
-            {" "}· corrected by you (AI read:{" "}
-            <span className="mono">
-              {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
-            </span>
-            )
-          </span>
-        ) : r.verified_by_person ? (
-          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
-            {" "}· you checked the paper
-          </span>
-        ) : unsure ? (
-          <span style={{ color: "var(--orange)", fontWeight: 700 }}>
-            {" "}· the AI wasn&apos;t sure — check the page
-          </span>
-        ) : null}
-      </div>
-      <div style={{ marginTop: 4, display: "flex", gap: 12, alignItems: "center" }}>
-        <a
-          href={`/api/page/${id}/${r.page}`}
-          target="_blank"
-          rel="noreferrer"
-          className="small"
-        >
-          {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
-        </a>
-        <EditValue reportId={id} r={r} />
-      </div>
-      {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
-    </div>
-  );
-}
+

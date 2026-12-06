@@ -1,0 +1,114 @@
+"use client";
+
+import { useState } from "react";
+import EditValue from "./edit-value";
+import ConfirmValue from "./confirm-value";
+
+// The results list with an edit-mode toggle (✎ in the corner). Off: a clean
+// reading view. On: every row gets a pencil button to correct it.
+export default function ResultRows({ id, rows, pageCount }) {
+  const results = rows; // call sites pass rows=
+  const reportId = id;
+  const [editMode, setEditMode] = useState(false);
+
+  return (
+    <div>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          marginBottom: 8,
+        }}
+      >
+        <button
+          onClick={() => setEditMode((v) => !v)}
+          aria-label={editMode ? "Turn off edit mode" : "Turn on edit mode"}
+          title={editMode ? "Turn off edit mode" : "Turn on edit mode"}
+          style={{
+            border: editMode ? "2px solid var(--blue)" : "1px solid var(--border)",
+            borderRadius: 6,
+            background: editMode ? "var(--blue)" : "var(--sheet)",
+            color: editMode ? "#fff" : "var(--blue)",
+            fontSize: 17,
+            fontWeight: 700,
+            minHeight: 44,
+            minWidth: 44,
+            padding: "0 14px",
+          }}
+        >
+          ✎ {editMode ? "Editing" : "Edit"}
+        </button>
+      </div>
+      <div className="rows">
+        {results.map((r) => (
+          <ResultRow
+            key={`${reportId}-${r.index}`}
+            r={r}
+            id={reportId}
+            pageCount={pageCount}
+            editMode={editMode}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ResultRow({ r, id, pageCount, editMode }) {
+  const unsure = !r.confident;
+  return (
+    <div className="row" style={unsure ? { borderLeft: "3px solid var(--orange)", paddingLeft: 12 } : null}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
+        <span
+          className="mono"
+          style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
+        >
+          {r.value_as_printed ?? (
+            <span className="small" style={{ color: "var(--orange)", fontWeight: 700 }}>
+              no value read
+            </span>
+          )}
+          {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
+        </span>
+      </div>
+      <div className="small" style={{ marginTop: 2 }}>
+        {[
+          r.unit_as_printed,
+          r.range_as_printed ? `Reference ${r.range_as_printed}` : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")}
+        {r.corrected_by_person ? (
+          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+            {" "}· corrected by you (AI read:{" "}
+            <span className="mono">
+              {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
+            </span>
+            )
+          </span>
+        ) : r.verified_by_person ? (
+          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+            {" "}· you checked the paper
+          </span>
+        ) : unsure ? (
+          <span style={{ color: "var(--orange)", fontWeight: 700 }}>
+            {" "}· the AI wasn&apos;t sure — check the page
+          </span>
+        ) : null}
+      </div>
+      <div style={{ marginTop: 4, display: "flex", gap: 12, alignItems: "center" }}>
+        <a
+          href={`/api/page/${id}/${r.page}`}
+          target="_blank"
+          rel="noreferrer"
+          className="small"
+        >
+          {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
+        </a>
+        {editMode && <EditValue reportId={id} r={r} />}
+      </div>
+      {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
+    </div>
+  );
+}
