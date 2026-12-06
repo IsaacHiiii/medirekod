@@ -45,11 +45,15 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   const rangeHigh = sameRange && highs.length ? Math.max(...highs) : null;
 
   const values = data.map((d) => d.value);
-  const pad = (Math.max(...values) - Math.min(...values)) * 0.15 || 1;
-  let domainMin = Math.min(...values) - pad;
-  let domainMax = Math.max(...values) + pad;
+  // Breathing room: at least 10% of the data span (min 1 tick-step) above
+  // and below the line, so dots never hug the graph edges
+  let domainMin = Math.min(...values);
+  let domainMax = Math.max(...values);
   if (rangeLow != null) domainMin = Math.min(domainMin, rangeLow);
   if (rangeHigh != null) domainMax = Math.max(domainMax, rangeHigh);
+  const dataSpan = domainMax - domainMin || 1;
+  domainMin -= dataSpan * 0.12;
+  domainMax += dataSpan * 0.12;
 
   // Round ticks: the axis marks step by a clean 1/2/5×10^k value, so the
   // labels are readable numbers from the data's own scale (no 693/997 midpoints)

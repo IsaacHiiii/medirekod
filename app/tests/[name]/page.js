@@ -4,6 +4,7 @@ import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
 import { allResults, groupByTest, isOutOfRange, majorityUnit } from "@/lib/results";
+import { displayValue } from "@/lib/units";
 import { loadPins } from "@/lib/pins";
 import { loadId } from "@/lib/id";
 
@@ -88,10 +89,15 @@ export default async function TestPage({ params }) {
             color: isOutOfRange(latest) ? "var(--orange)" : "var(--ink)",
           }}
         >
-          {latest.value_as_printed}
-          {latest.flag ? ` ${latest.flag}` : ""}
+          {displayValue(latest)}
+          {latest.unit_as_printed && (
+            <span style={{ fontSize: 22, color: "var(--muted)", marginLeft: 6 }}>
+              {latest.unit_as_printed}
+            </span>
+          )}
+          {latest.flag ? <span className="out-of-range"> {latest.flag}</span> : ""}
         </div>
-        <span className="small">{latest.unit_as_printed || "—"} · {latest.reportProvider}</span>
+        <span className="small">{latest.reportProvider}</span>
         <div style={{ marginTop: 6 }}>
           <span
             className="small"
@@ -144,13 +150,17 @@ export default async function TestPage({ params }) {
                   color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)",
                 }}
               >
-                {r.value_as_printed}
-                {r.flag ? ` ${r.flag}` : ""}
+                {displayValue(r)}
+                {r.unit_as_printed && (
+                  <span style={{ fontSize: 15, color: "var(--muted)", marginLeft: 4 }}>
+                    {r.unit_as_printed}
+                  </span>
+                )}
+                {r.flag ? <span className="out-of-range"> {r.flag}</span> : ""}
               </span>
             </div>
             <div className="small" style={{ marginTop: 2 }}>
               {[
-                r.unit_as_printed,
                 r.range_as_printed ? `Reference ${r.range_as_printed}` : "Range not printed",
                 r.reportProvider,
               ]
