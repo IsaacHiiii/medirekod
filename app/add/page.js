@@ -291,12 +291,19 @@ const WAITING_FACTS = [
 ];
 
 function WaitingFact({ done, total }) {
-  if (total < 2) return null;
-  const fact = WAITING_FACTS[Math.max(done - 1, 0) % WAITING_FACTS.length];
+  const [extra, setExtra] = useState(0);
+  const base = Math.max(done - 1, 0);
+  const fact = WAITING_FACTS[(base + extra) % WAITING_FACTS.length];
   return (
-    <div className="waiting-fact" key={done}>
+    <div
+      className="waiting-fact"
+      key={done + extra}
+      role="button"
+      onClick={() => setExtra((n) => n + 1)}
+      aria-label="Show another line"
+    >
       <span className="small" style={{ fontWeight: 700 }}>
-        While you wait
+        While you wait <span style={{ fontWeight: 400 }}>— tap for another</span>
       </span>
       <p style={{ marginTop: 2 }}>{fact}</p>
     </div>
