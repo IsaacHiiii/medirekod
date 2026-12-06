@@ -34,13 +34,23 @@ export async function POST(request) {
 
     // Name check within this report: two names printed on its pages
     // Name check within this report: names that differ only by
-    // capitalisation are the same name (Bangkok prints ALL CAPS, Singapore
-    // labs print Title Case) — grouped, never asked.
+    // capitalisation or a courtesy title (MR/MRS/DR) are the same name —
+    // grouped, never asked. Bangkok prints "MR TAN AH KOW", Singapore
+    // labs print "TAN AH KOW": same person.
+    const TITLES = ["MR", "MRS", "MS", "DR", "DATUK", "DATO"];
+    const nameKey = (n) =>
+      String(n)
+        .toUpperCase()
+        .trim()
+        .replace(/[^A-Z ]/g, "")
+        .split(/\s+/)
+        .filter((w) => !TITLES.includes(w))
+        .join(" ");
     const names = new Map();
     jsons.forEach((pj, i) => {
       const n = pj?.report?.patient?.name;
       if (n == null || String(n).trim() === "") return;
-      const key = String(n).trim().toUpperCase();
+      const key = nameKey(n);
       if (!names.has(key)) names.set(key, []);
       names.get(key).push(i + 1);
     });
