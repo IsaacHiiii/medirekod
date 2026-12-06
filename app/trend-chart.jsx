@@ -10,21 +10,26 @@ import {
   ReferenceArea,
   ReferenceLine,
 } from "recharts";
+import { majorityUnit, plotNumber } from "@/lib/units";
 
 // Trend graph: ink line with dots, orange dot for out-of-range results,
 // a shaded band only when every report printed the same plain range, and a
-// dashed blue line where a medicine started (PRD design rules).
+// dashed blue line where a medicine started (PRD design rules). Values are
+// plotted in one unit: exact conversions only, otherwise that reading is
+// left off the line rather than mixed (PRD units rule).
 export default function TrendChart({ readings, medicineStarts = [] }) {
+  const unit = majorityUnit(readings);
   const data = readings
     .filter((r) => r.number != null)
     .map((r) => ({
       date: r.reportDate,
       year: r.reportDate?.slice(0, 4),
-      value: r.number,
-      unit: r.unit_as_printed,
-      valueAsPrinted: r.value_as_printed,
+      value: plotNumber(r, unit),
+      printed: r.value_as_printed,
+      printedUnit: r.unit_as_printed || "",
       out: r.flag != null || outByRange(r),
-    }));
+    }))
+    .filter((d) => d.value != null);
 
   if (data.length === 0) return null; // text results: no graph
 
@@ -82,7 +87,10 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             width={54}
           />
           <Tooltip
-            formatter={(value) => [value, ""]}
+            formatter={(value, name, entry) => [
+              `${entry?.payload?.printed} ${entry?.payload?.printedUnit || ""}`.trim(),
+              "",
+            ]}
             labelFormatter={(year) => year}
             contentStyle={{
               background: "var(--sheet)",
