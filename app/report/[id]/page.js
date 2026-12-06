@@ -22,6 +22,7 @@ export default async function ReportPage({ params }) {
   }
 
   const { report: info, results, others } = report;
+  const pageCount = new Set((results || []).map((r) => r.page)).size;
 
   return (
     <div className="page">
@@ -42,7 +43,7 @@ export default async function ReportPage({ params }) {
           ).map((page) => (
             <div className="row" key={page}>
               <a href={`/api/page/${id}/${page}`} target="_blank" rel="noreferrer">
-                Open page {page} ↗
+                {pageCount === 1 ? "Open the page ↗" : `Open page ${page} ↗`}
               </a>
             </div>
           ))
@@ -66,7 +67,11 @@ export default async function ReportPage({ params }) {
               </span>
             </div>
             <div className="small">
-              {[r.unit_as_printed, r.range_as_printed ? `Range ${r.range_as_printed}` : null, `page ${r.page}`]
+              {[
+                r.unit_as_printed,
+                r.range_as_printed ? `Range ${r.range_as_printed}` : null,
+                pageCount > 1 ? `page ${r.page}` : null,
+              ]
                 .filter(Boolean)
                 .join(" · ")}
               {!r.confident ? " · please check" : ""}
