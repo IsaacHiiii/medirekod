@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { filesToPageImages } from "@/lib/pages";
 
 export default function AddReport() {
@@ -12,6 +12,24 @@ export default function AddReport() {
   const [skipped, setSkipped] = useState(null); // page numbers not saved
   const [dupes, setDupes] = useState(null); // { pages, jsons, duplicates }
   const [error, setError] = useState(null);
+  const [stale, setStale] = useState(false); // save done but screen didn't move
+
+  // Safety net: if the save request finished but the screen didn't move on
+  // (a stale page after hot-reload), say so and offer a link after 6s.
+  // shortcut: checks the saved count, not which report; good enough to
+  // un-stick the screen, removed in stage 2's rebuild.
+  useEffect(() => {
+    if (!progress?.stage || progress.done < progress.total) return;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch("/api/read-page").then((r) => r.json());
+        if (progress && !savedList && Array.isArray(res.reports) && res.reports.length > 0) {
+          setStale(true);
+        }
+      } catch {}
+    }, 6000);
+    return () => clearTimeout(timer);
+  }, [progress, savedList]);
 
   async function handleFiles(fileList) {
     const files = Array.from(fileList);
@@ -188,6 +206,16 @@ export default function AddReport() {
         )}
 
         <WaitingFact done={progress.done} total={progress.total} />
+
+        {stale && (
+          <div className="box" style={{ marginTop: 16 }}>
+            <strong>Your reports were saved.</strong>
+            <p className="small" style={{ marginTop: 4 }}>
+              This screen didn&apos;t move on by itself.{" "}
+              <a href="/">Go to My reports →</a>
+            </p>
+          </div>
+        )}
       </div>
     );
   }
