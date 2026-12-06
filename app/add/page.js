@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { filesToPageImages } from "@/lib/pages";
+import { formatDate } from "@/lib/units";
 
 export default function AddReport() {
   const cameraInput = useRef(null);
@@ -68,6 +69,9 @@ export default function AddReport() {
       // complete (a new printed date starts a new report). A failure partway
       // only loses pages after the last saved report.
       const jsons = [];
+      // Track where the read stands, so a failure can say exactly where to
+      // resume instead of a generic "somewhere in the pile".
+      let lastRead = { page: 0, date: null, provider: null };
       let groupStart = 0; // index where the current report's pages began
       let groupDate = null;
 
@@ -100,6 +104,12 @@ export default function AddReport() {
             const res = responses[i - batchStart];
             jsons.push(res.json);
             setProgress({ done: i + 1, total: pages.length });
+            const pr = res.json.report || {};
+            lastRead = {
+              page: i + 1,
+              date: pr.date_as_printed || pr.date || lastRead.date,
+              provider: pr.provider || lastRead.provider,
+            };
 
             // Live facts from the pages read so far (design 4b-reading). The
             // facts track the report currently being read.
@@ -455,7 +465,12 @@ export default function AddReport() {
       setFacts(null);
       setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
       setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
-      setPartialError({ message: err.message, savedCount: savedSoFar.length });
+      setPartialError({
+        message: err.message,
+        savedCount: savedSoFar.length,
+        lastRead,
+        total: pages.length,
+      });
     }
   }
 
@@ -628,12 +643,20 @@ export default function AddReport() {
             <div className="box" style={{ marginTop: 12, borderColor: "var(--orange)" }}>
               <strong>The reading stopped</strong>
               <p className="small" style={{ marginTop: 4 }}>
-                {partialError.message}
+                {friendlyError(partialError.message)}
               </p>
-              <p className="small" style={{ marginTop: 4 }}>
-                Add the pages that weren&apos;t read yet, starting from where it
-                stopped.
-              </p>
+              {partialError.lastRead && partialError.lastRead.page > 0 && (
+                <p className="small" style={{ marginTop: 4 }}>
+                  It stopped after page {partialError.lastRead.page} of{" "}
+                  {partialError.total}
+                  {partialError.lastRead.date
+                    ? ` (the pages around ${formatDate(partialError.lastRead.date)}${partialError.lastRead.provider ? `, ${partialError.lastRead.provider}` : ""})`
+                    : ""}
+                  . Everything up to there is saved. Add the pages after{" "}
+                  {partialError.lastRead.page} again — pages already saved will
+                  just be declined as duplicates.
+                </p>
+              )}
             </div>
           </>
         ) : savedList.length === 1 ? (
@@ -650,7 +673,7 @@ export default function AddReport() {
           <div className="rows" style={{ marginTop: 16 }}>
             {savedList.map((s) => (
               <div className="row" key={s.id}>
-                <strong>{s.date || "No date found"}</strong>
+                <strong>{formatDate(s.date) || "No date found"}</strong>
                 <div className="small">{s.count} results</div>
               </div>
             ))}
@@ -672,7 +695,7 @@ export default function AddReport() {
                 }}
               >
                 <strong>
-                  {d.date || "No date read"} · {d.provider || "provider not read"}
+                  {formatDate(d.date) || "No date read"} · {d.provider || "provider not read"}
                 </strong>
                 <p className="small" style={{ marginTop: 2 }}>
                   Pages {d.fromPage}
@@ -1006,7 +1029,7 @@ function DuplicateQuestion({ pauseState, onAnswer }) {
       <div className="strong-box" style={{ marginTop: 16 }}>
         <p>
           A report from <strong>{d.provider || "the same provider"}</strong>
-          , dated <strong>{d.date || "the same date"}</strong>, with{" "}
+           , dated <strong>{formatDate(d.date) || "the same date"}</strong>, with{" "}
           {d.count} results, is already in your reports.
         </p>
         <p className="small" style={{ marginTop: 8 }}>
@@ -1024,4 +1047,19 @@ function DuplicateQuestion({ pauseState, onAnswer }) {
       </div>
     </>
   );
+}
+
+// Turn the raw error into a sentence a person can act on
+function friendlyError(message) {
+  const m = String(message || "");
+  if (m.includes("expected JSON shape")) {
+    return "One page came back unreadable from the AI. This happens on blurred or very dense pages.";
+  }
+  if (m.includes("stopped responding") || m.includes("timeout")) {
+    return "The connection took too long on one page.";
+  }
+  if (m.includes("Could not reach")) {
+    return "The app lost the connection. Check that it is still running.";
+  }
+  return m;
 }
