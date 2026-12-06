@@ -65,6 +65,18 @@ export default function ConfirmValue({ reportId, resultIndex }) {
       <button className="primary-button" style={{ minHeight: 44, width: "auto", padding: "0 16px" }} disabled={busy}>
         Save
       </button>
+      <button
+        type="button"
+        className="secondary-button"
+        style={{ minHeight: 44, width: "auto", padding: "0 16px" }}
+        disabled={busy}
+        onClick={() => {
+          setEditing(false);
+          setValue("");
+        }}
+      >
+        Back
+      </button>
     </form>
   );
 }
