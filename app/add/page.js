@@ -14,6 +14,9 @@ export default function AddReport() {
   // never ask the same question twice in one pile (session memory only —
   // a fresh upload asks again).
   const answeredNamesRef = useRef([]);
+  // Duplicate reports declined this upload: their signature (provider +
+  // date + count) is remembered so identical re-added reports don't re-ask.
+  const declinedDupesRef = useRef([]);
   const [progress, setProgress] = useState(null); // { done, total } while reading
   const [converting, setConverting] = useState(false); // PDF → page images
   const [convertingLabel, setConvertingLabel] = useState("Preparing pages…");
@@ -184,6 +187,7 @@ export default function AddReport() {
             pages: groupPages,
             confirm,
             answeredNames: answeredNamesRef.current,
+            declinedDupes: declinedDupesRef.current,
           }),
         });
         if (res.error) throw new Error(res.error);
@@ -290,6 +294,19 @@ export default function AddReport() {
         answeredNamesRef.current.push(pair);
       }
     }
+    // Remember declined duplicates for the rest of the upload, and advance
+    // the group position either way so the loop never replays a group.
+    if (kind === "duplicate") {
+      if (!save && res.duplicate) {
+        const sig = `${res.duplicate.provider}|${res.duplicate.date}|${res.duplicate.count}`;
+        declinedDupesRef.current.push(sig);
+      }
+      // Whether saved or declined, the group is decided: move the refs past it
+      if (resumeIndex != null) {
+        groupStartRef.current = resumeIndex;
+        groupDateRef.current = context.groupDate ?? null;
+      }
+    }
 
     try {
       // Save the questioned report if the person said yes; if not, record
@@ -304,7 +321,7 @@ export default function AddReport() {
         const saveRes = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true, answeredNames: answeredNamesRef.current }),
+          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
         if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -399,7 +416,7 @@ export default function AddReport() {
             const saveRes = await fetchWithTimeout("/api/save-one", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current }),
+              body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
             });
             if (saveRes.error) throw new Error(saveRes.error);
             if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -437,7 +454,7 @@ export default function AddReport() {
       const finalRes = await fetchWithTimeout("/api/save-one", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current }),
+        body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
       });
       setProgress(null);
       if (finalRes.nameCheck || finalRes.duplicate) {
@@ -468,7 +485,7 @@ export default function AddReport() {
       setPartialError({
         message: err.message,
         savedCount: savedSoFar.length,
-        lastRead,
+        lastRead: pauseState?.context?.lastRead || null,
         total: pages.length,
       });
     }
@@ -553,19 +570,27 @@ export default function AddReport() {
         {facts ? (
           <div className="rows">
             <FactRow
-              label="Reports found in this pile"
-              value={facts.reportsFound > 0 ? `${facts.reportsFound} so far` : null}
+              label="Now reading"
+              value={[facts.type, formatDate(facts.date)].filter(Boolean).join(" · ")}
             />
-            <FactRow
-              label="Saved already"
-              value={facts.savedCount > 0 ? `${facts.savedCount} report${facts.savedCount === 1 ? "" : "s"}` : null}
-            />
-            <FactRow label="Now reading" value={facts.type} />
-            <FactRow label="Date" value={facts.date} />
             <FactRow label="From" value={facts.provider} />
             <FactRow
-              label="Results found"
-              value={facts.results > 0 ? `${facts.results} so far` : null}
+              label="Found in this pile"
+              value={
+                facts.reportsFound > 0
+                  ? `${facts.reportsFound} report${facts.reportsFound === 1 ? "" : "s"}, ${facts.results} result${facts.results === 1 ? "" : "s"}`
+                  : null
+              }
+            />
+            <FactRow
+              label="Saved"
+              value={
+                facts.savedCount > 0
+                  ? `${facts.savedCount} so far`
+                  : facts.reportsFound > 0
+                    ? "Saving as each report finishes"
+                    : null
+              }
             />
           </div>
         ) : (

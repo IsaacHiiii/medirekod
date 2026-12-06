@@ -10,7 +10,8 @@ import { loadId } from "@/lib/id";
 // failure later never loses what was already saved.
 export async function POST(request) {
   try {
-    const { jsons, pages, confirm, answeredNames } = await request.json();
+    const { jsons, pages, confirm, answeredNames, declinedDupes } =
+      await request.json();
     if (!Array.isArray(jsons) || jsons.length === 0 || !Array.isArray(pages)) {
       return Response.json({ error: "Nothing was sent to save." });
     }
@@ -99,7 +100,10 @@ export async function POST(request) {
         r.results || [],
         merged.results || []
       );
-      if (valueMatch.isDuplicate && !confirm) {
+      // Signature of this duplicate, for per-pile memory
+      const dupeSig = `${merged.report.provider}|${merged.report.date_as_printed || merged.report.date}|${merged.results.length}`;
+      const alreadyDeclined = (declinedDupes || []).includes(dupeSig);
+      if (valueMatch.isDuplicate && !confirm && !alreadyDeclined) {
         return Response.json({
           duplicate: {
             id,
