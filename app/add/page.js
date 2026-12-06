@@ -7,6 +7,7 @@ export default function AddReport() {
   const cameraInput = useRef(null);
   const fileInput = useRef(null);
   const [progress, setProgress] = useState(null); // { done, total } while reading
+  const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [error, setError] = useState(null);
 
@@ -18,6 +19,7 @@ export default function AddReport() {
       if (pages.length === 0) throw new Error("No pages found in those files.");
 
       setProgress({ done: 0, total: pages.length });
+      setFacts(null);
 
       // Read one page at a time so the person can see real progress,
       // and one bad page stops everything before anything is saved.
@@ -31,6 +33,15 @@ export default function AddReport() {
         if (res.error) throw new Error(res.error);
         jsons.push(res.json);
         setProgress({ done: i + 1, total: pages.length });
+
+        // Live facts from the pages read so far (design 4b-reading)
+        const pageReport = res.json.report || {};
+        setFacts((prev) => ({
+          type: prev?.type || pageReport.type || null,
+          date: prev?.date || pageReport.date_as_printed || null,
+          provider: prev?.provider || pageReport.provider || null,
+          results: (prev?.results || 0) + (res.json.results?.length || 0),
+        }));
       }
 
       // Split by printed date, merge and save each report
@@ -49,6 +60,7 @@ export default function AddReport() {
 
   function reset() {
     setProgress(null);
+    setFacts(null);
     setSavedList(null);
     setError(null);
   }
@@ -84,6 +96,18 @@ export default function AddReport() {
           This takes about a minute for each page. Pages are grouped into
           reports by the date printed on them.
         </p>
+
+        {facts && (
+          <div className="rows" style={{ marginTop: 24 }}>
+            <FactRow label="What it is" value={facts.type} />
+            <FactRow label="Date" value={facts.date} />
+            <FactRow label="From" value={facts.provider} />
+            <FactRow
+              label="Results found"
+              value={facts.results > 0 ? `${facts.results} so far` : null}
+            />
+          </div>
+        )}
       </div>
     );
   }
@@ -193,6 +217,21 @@ export default function AddReport() {
         This app keeps your reports in one place. It doesn&apos;t give medical
         advice.
       </p>
+    </div>
+  );
+}
+
+function FactRow({ label, value }) {
+  return (
+    <div className="row">
+      <span className="small">{label}</span>
+      {value ? (
+        <div style={{ fontWeight: 700, marginTop: 2 }}>✓ {value}</div>
+      ) : (
+        <div className="small" style={{ marginTop: 2 }}>
+          Still looking…
+        </div>
+      )}
     </div>
   );
 }
