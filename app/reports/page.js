@@ -31,7 +31,7 @@ export default async function MyReportsPage() {
     if (r.unsureCount > 0) {
       checks.push({
         id: r.id,
-        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} the AI wasn&apos;t sure it read right`,
+        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} the AI wasn't sure it read right`,
         date: r.date,
       });
     }
