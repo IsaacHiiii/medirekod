@@ -1,15 +1,47 @@
 import { mergePages, splitPageIndexes } from "@/lib/merge";
 import { saveReport, listReports, loadReport, deleteReport } from "@/lib/store";
 
-// POST /api/save-reports — body: { pages, jsons, confirmDuplicates?: true }.
-// Checks each new report against saved ones (same date + provider + mostly
-// the same tests). Without confirmDuplicates, duplicates are returned as
-// "duplicates" and nothing is written for them; the person then chooses.
+// POST /api/save-reports — body: { pages, jsons, confirmDuplicates?,
+// confirmNames?: true }. Checks each new report against saved ones (same
+// date + provider + mostly the same tests). Without confirmDuplicates,
+// duplicates are returned as "duplicates" and nothing is written for them.
+// Pages printing different patient names are flagged in "names" unless
+// confirmNames is set: the person decides, the app never judges.
 export async function POST(request) {
   try {
-    const { pages, jsons, confirmDuplicates } = await request.json();
+    const { pages, jsons, confirmDuplicates, confirmNames } = await request.json();
     if (!Array.isArray(pages) || !Array.isArray(jsons) || pages.length === 0) {
       return Response.json({ error: "Nothing was sent to save." });
+    }
+
+    // Name check: the distinct patient names printed across these pages,
+    // with the page numbers each appears on. Only names actually printed
+    // count; a page printing none never blocks anything.
+    const nameMap = new Map();
+    jsons.forEach((pj, i) => {
+      const n = pj?.report?.patient?.name;
+      if (n == null || String(n).trim() === "") return;
+      const key = String(n).trim();
+      if (!nameMap.has(key)) nameMap.set(key, []);
+      nameMap.get(key).push(i + 1);
+    });
+    const names = [...nameMap.entries()].map(([name, pagesList]) => ({
+      name,
+      pages: pagesList,
+    }));
+
+    if (names.length > 1 && !confirmNames) {
+      // Also compare against the name saved in My ID, when there is one
+      const { loadId } = await import("@/lib/id");
+      const profile = await loadId();
+      const idName = profile?.name?.trim() || null;
+      return Response.json({
+        names,
+        idName,
+        saved: [],
+        skipped: [],
+        duplicates: [],
+      });
     }
 
     // Saved reports to compare against (id -> small summary)

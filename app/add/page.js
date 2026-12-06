@@ -11,6 +11,7 @@ export default function AddReport() {
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [skipped, setSkipped] = useState(null); // page numbers not saved
   const [dupes, setDupes] = useState(null); // { pages, jsons, duplicates }
+  const [nameCheck, setNameCheck] = useState(null); // { pages, jsons, names, idName }
   const [error, setError] = useState(null);
   const [stale, setStale] = useState(false); // save done but screen didn't move
 
@@ -89,12 +90,20 @@ export default function AddReport() {
       // Split by printed date, merge and save each report. Duplicate
       // reports (already saved) come back un-saved for the person to confirm.
       setProgress((p) => ({ ...p, stage: "saving" }));
-      const result = await fetchWithTimeout("/api/save-reports", {
+      let result = await fetchWithTimeout("/api/save-reports", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pages, jsons }),
       });
       if (result.error) throw new Error(result.error);
+
+      // Pages printing different patient names: the person decides
+      // before anything is saved (show-not-judge).
+      if ((result.names || []).length > 1) {
+        setNameCheck({ pages, jsons, names: result.names, idName: result.idName });
+        setProgress(null);
+        return;
+      }
 
       if ((result.duplicates || []).length > 0) {
         // Keep the read result around so confirming can re-save from it
@@ -119,7 +128,30 @@ export default function AddReport() {
     setSavedList(null);
     setSkipped(null);
     setDupes(null);
+    setNameCheck(null);
     setError(null);
+  }
+
+  // "All these reports are his" — save with the name conflict confirmed
+  async function confirmNames() {
+    const { pages, jsons } = nameCheck;
+    setNameCheck(null);
+    setProgress({ done: pages.length, total: pages.length, stage: "saving" });
+    const result = await fetchWithTimeout("/api/save-reports", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ pages, jsons, confirmNames: true }),
+    });
+    setProgress(null);
+    if (result.error) {
+      setError(result.error);
+      return;
+    }
+    setSavedList(result.saved || []);
+    setSkipped(result.skipped || []);
+    if ((result.duplicates || []).length > 0) {
+      setDupes({ pages, jsons, duplicates: result.duplicates });
+    }
   }
 
   // "Save it anyway" for a duplicate: re-run the save with confirmation
@@ -216,6 +248,50 @@ export default function AddReport() {
             </p>
           </div>
         )}
+      </div>
+    );
+  }
+
+  if (nameCheck) {
+    return (
+      <div className="page">
+        <div className="top-bar">
+          <a href="/">← My reports</a>
+        </div>
+        <h1 style={{ fontSize: 26 }}>Two different names on these pages</h1>
+        <div className="strong-box" style={{ marginTop: 16 }}>
+          <p>The pages you added print more than one patient name:</p>
+          {nameCheck.names.map((n) => (
+            <p key={n.name} style={{ marginTop: 8 }}>
+              <strong>{n.name}</strong>
+              <br />
+              <span className="small">
+                printed on {n.pages.length === 1 ? `page ${n.pages[0]}` : `pages ${n.pages.join(", ")}`}
+              </span>
+            </p>
+          ))}
+          {nameCheck.idName && (
+            <p className="small" style={{ marginTop: 8 }}>
+              My ID says: {nameCheck.idName}
+            </p>
+          )}
+          <p className="small" style={{ marginTop: 8 }}>
+            A report that belongs to someone else would mix their results into
+            these graphs. Nothing has been saved yet.
+          </p>
+        </div>
+        <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
+          <button className="primary-button" onClick={confirmNames}>
+            All these reports are his — save them
+          </button>
+          <button className="secondary-button" onClick={reset}>
+            Don&apos;t save — I&apos;ll check the pages
+          </button>
+        </div>
+        <p className="footer-note">
+          This app keeps your reports in one place. It doesn&apos;t give medical
+          advice.
+        </p>
       </div>
     );
   }
