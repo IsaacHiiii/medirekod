@@ -183,14 +183,7 @@ export default function IdForm({ initial, suggestions }) {
       <h2>If something happens, call</h2>
       <div className="rows">
         <Field label="Name" value={profile.emergencyName} onChange={(v) => set("emergencyName", v)} />
-        <Field
-          label="Phone number with country code (e.g. +60 12-345 6789)"
-          type="tel"
-          mono
-          value={profile.emergencyPhone}
-          onChange={(v) => set("emergencyPhone", v)}
-          hint="Include the country code so the number works from anywhere: +60 for Malaysia, +65 for Singapore, +66 for Thailand."
-        />
+        <PhoneField value={profile.emergencyPhone} onChange={(v) => set("emergencyPhone", v)} />
       </div>
 
       <h2>More about me</h2>
@@ -388,5 +381,96 @@ function ListSection({
         {noneLabel}
       </label>
     </>
+  );
+}
+
+// Country code dropdown + local number box. Stored as one combined string
+// ("+60 12-345 6789") so My ID and Show doctor show it exactly as chosen.
+const COUNTRIES = [
+  { code: "+60", name: "Malaysia" },
+  { code: "+65", name: "Singapore" },
+  { code: "+66", name: "Thailand" },
+  { code: "+61", name: "Australia" },
+  { code: "+44", name: "United Kingdom" },
+  { code: "+91", name: "India" },
+  { code: "+86", name: "China" },
+  { code: "+62", name: "Indonesia" },
+  { code: "+63", name: "Philippines" },
+  { code: "+1", name: "United States / Canada" },
+];
+
+function PhoneField({ value, onChange }) {
+  // Split an existing "+60 12-345 6789" back into code + local part
+  const match = /^(\+\d{1,3})\s*(.*)$/.exec((value || "").trim());
+  const initialCode = match ? match[1] : "";
+  const initialLocal = match ? match[2] : "";
+  const [code, setCode] = useState(
+    COUNTRIES.some((c) => c.code === initialCode)
+      ? initialCode
+      : match
+        ? initialCode // a code we don't list: keep it, show as "other"
+        : ""
+  );
+  const [local, setLocal] = useState(initialLocal);
+
+  function combine(nextCode, nextLocal) {
+    onChange(
+      nextCode && nextLocal.trim() ? `${nextCode} ${nextLocal.trim()}` : ""
+    );
+  }
+
+  return (
+    <div className="row">
+      <span className="small">Phone</span>
+      <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+        <select
+          className="mono"
+          style={{
+            fontSize: 16,
+            padding: "8px 10px",
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+            background: "var(--paper)",
+            color: "var(--ink)",
+            fontFamily: "inherit",
+            minWidth: 130,
+          }}
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+            combine(e.target.value, local);
+          }}
+        >
+          <option value="">Country…</option>
+          {COUNTRIES.map((c) => (
+            <option key={c.code} value={c.code}>
+              {c.name} ({c.code})
+            </option>
+          ))}
+        </select>
+        <input
+          className="mono"
+          type="tel"
+          style={{
+            fontSize: 18,
+            padding: "8px 10px",
+            border: "1px solid var(--border)",
+            borderRadius: 6,
+            background: "var(--paper)",
+            color: "var(--ink)",
+            flex: 1,
+          }}
+          placeholder="12-345 6789"
+          value={local}
+          onChange={(e) => {
+            setLocal(e.target.value);
+            combine(code, e.target.value);
+          }}
+        />
+      </div>
+      <p className="small" style={{ color: "var(--muted)", marginTop: 4 }}>
+        Pick the country, then type the number without the code.
+      </p>
+    </div>
   );
 }
