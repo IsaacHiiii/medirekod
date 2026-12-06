@@ -251,7 +251,7 @@ function ResultRow({ r, id, pageCount }) {
       <div className="small" style={{ marginTop: 2 }}>
         {[
           r.unit_as_printed,
-          r.range_as_printed ? `Lab range ${r.range_as_printed}` : null,
+          r.range_as_printed ? `Reference ${r.range_as_printed}` : null,
         ]
           .filter(Boolean)
           .join(" · ")}
