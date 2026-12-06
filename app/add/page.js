@@ -6,12 +6,16 @@ import { filesToPageImages } from "@/lib/pages";
 export default function AddReport() {
   const cameraInput = useRef(null);
   const fileInput = useRef(null);
+  // Mutable loop position for the resume path (refs survive across renders)
+  const groupStartRef = useRef(0);
+  const groupDateRef = useRef(null);
   const [progress, setProgress] = useState(null); // { done, total } while reading
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
   const [skipped, setSkipped] = useState(null); // page numbers not saved
   const [dupes, setDupes] = useState(null); // { pending, res, rest, savedSoFar }
   const [nameCheck, setNameCheck] = useState(null); // { pending, res, rest, savedSoFar }
+  const [pauseState, setPauseState] = useState(null); // mid-pile question + context to resume
   const [error, setError] = useState(null);
   const [partialError, setPartialError] = useState(null); // failure after some saves
   const [stale, setStale] = useState(false); // save done but screen didn't move
@@ -52,9 +56,101 @@ export default function AddReport() {
       let groupStart = 0; // index where the current report's pages began
       let groupDate = null;
 
-      async function saveCompletedGroup(endIndex, confirm) {
-        const groupJsons = jsons.slice(groupStart, endIndex);
-        const groupPages = pages.slice(groupStart, endIndex);
+      // Read pages 3 at a time (the vision model takes ~15-20s a page; the
+      // overlap is the only real speed-up available). Pages still merge and
+      // save in order: each parallel batch completes before the next starts,
+      // and the date-split/save logic runs inside that boundary.
+      // An ask (name check / duplicate) PAUSES here: the answer resumes the
+      // loop from the same batch, so no page is ever read twice.
+      const PARALLEL = 3;
+      let pause = null; // { kind, res, resumeFrom, resumeIndex, pendingGroup }
+
+      async function readLoop(fromIndex) {
+        for (let batchStart = fromIndex; batchStart < pages.length; batchStart += PARALLEL) {
+          const batchEnd = Math.min(batchStart + PARALLEL, pages.length);
+          setProgress((p) => ({ ...p, stage: "reading" }));
+          const responses = await Promise.all(
+            pages.slice(batchStart, batchEnd).map((image) =>
+              fetchWithTimeout("/api/read-one", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ image }),
+              })
+            )
+          );
+          const firstError = responses.find((r) => r.error);
+          if (firstError) throw new Error(firstError.error);
+
+          for (let i = batchStart; i < batchEnd; i++) {
+            const res = responses[i - batchStart];
+            jsons.push(res.json);
+            setProgress({ done: i + 1, total: pages.length });
+
+            // Live facts from the pages read so far (design 4b-reading). The
+            // facts track the report currently being read.
+            const pageReport = res.json.report || {};
+            setFacts((prev) => {
+              const pageDate = pageReport.date ?? null;
+              const reportChanged =
+                prev === null || (pageDate !== null && pageDate !== prev.dateKey);
+              if (reportChanged) {
+                return {
+                  dateKey: pageDate,
+                  type: pageReport.type || null,
+                  date: pageReport.date_as_printed || pageDate,
+                  provider: pageReport.provider || null,
+                  reportsFound: (prev?.reportsFound || 0) + 1,
+                  results: prev?.results || 0,
+                  savedCount: prev?.savedCount || 0,
+                };
+              }
+              return {
+                ...prev,
+                type: prev.type || pageReport.type || null,
+                provider: prev.provider || pageReport.provider || null,
+                results: prev.results + (res.json.results?.length || 0),
+              };
+            });
+
+            // A new printed date means the previous report's pages are
+            // complete: save them now. Pages with no date continue the
+            // current report.
+            const pageDate = pageReport.date ?? null;
+            const isNewDate =
+              jsons.length > 1 &&
+              pageDate !== null &&
+              pageDate !== groupDate &&
+              groupDate !== null;
+
+            if (isNewDate) {
+              setProgress((p) => ({ ...p, stage: "saving" }));
+              const groupJsons = jsons.slice(groupStart, i);
+              const groupPages = pages.slice(groupStart, i);
+              const saveRes = await saveGroup(groupJsons, groupPages);
+              if (saveRes.nameCheck || saveRes.duplicate) {
+                // Pause: keep the rest of the pile (pages + this run's
+                // state) so the answer resumes from page i.
+                return {
+                  kind: saveRes.nameCheck ? "nameCheck" : "duplicate",
+                  res: saveRes,
+                  resumeFrom: { groupStart: i, groupDate: pageDate },
+                  resumeIndex: i,
+                };
+              }
+              savedSoFar.push(...(saveRes.saved ? [saveRes.saved] : []));
+              setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
+              groupStart = i;
+              groupDate = pageDate;
+            } else if (jsons.length === 1) {
+              groupDate = pageDate;
+            }
+          }
+        }
+        return null; // finished
+      }
+
+      // saveGroup: save one completed report's pages/readings
+      async function saveGroup(groupJsons, groupPages, confirm) {
         const res = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -62,112 +158,60 @@ export default function AddReport() {
         });
         if (res.error) throw new Error(res.error);
         if (res.droppedPages?.length) skippedSoFar.push(...res.droppedPages);
-        if (res.saved) savedSoFar.push(res.saved);
         return res;
       }
 
-      // Read pages 3 at a time (the vision model takes ~15-20s a page; the
-      // overlap is the only real speed-up available). Pages still merge and
-      // save in order: each parallel batch completes before the next starts,
-      // and the date-split/save logic runs inside that boundary.
-      const PARALLEL = 3;
-      for (let batchStart = 0; batchStart < pages.length; batchStart += PARALLEL) {
-        const batchEnd = Math.min(batchStart + PARALLEL, pages.length);
-        setProgress((p) => ({ ...p, stage: "reading" }));
-        const responses = await Promise.all(
-          pages.slice(batchStart, batchEnd).map((image) =>
-            fetchWithTimeout("/api/read-one", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ image }),
-            })
-          )
-        );
-        const firstError = responses.find((r) => r.error);
-        if (firstError) throw new Error(firstError.error);
+      pause = await readLoop(0);
 
-        for (let i = batchStart; i < batchEnd; i++) {
-          const res = responses[i - batchStart];
-          jsons.push(res.json);
-          setProgress({ done: i + 1, total: pages.length });
-
-          // Live facts from the pages read so far (design 4b-reading). The
-          // facts track the report currently being read.
-          const pageReport = res.json.report || {};
-          setFacts((prev) => {
-            const pageDate = pageReport.date ?? null;
-            const reportChanged =
-              prev === null || (pageDate !== null && pageDate !== prev.dateKey);
-            if (reportChanged) {
-              return {
-                dateKey: pageDate,
-                type: pageReport.type || null,
-                date: pageReport.date_as_printed || pageDate,
-                provider: pageReport.provider || null,
-                reportsFound: (prev?.reportsFound || 0) + 1,
-                results: prev?.results || 0,
-                savedCount: prev?.savedCount || 0,
-              };
-            }
-            return {
-              ...prev,
-              type: prev.type || pageReport.type || null,
-              provider: prev.provider || pageReport.provider || null,
-              results: prev.results + (res.json.results?.length || 0),
-            };
-          });
-
-          // A new printed date means the previous report's pages are
-          // complete: save them now. Pages with no date continue the
-          // current report.
-          const pageDate = pageReport.date ?? null;
-          const isNewDate =
-            jsons.length > 1 &&
-            pageDate !== null &&
-            pageDate !== groupDate &&
-            groupDate !== null;
-
-          if (isNewDate) {
-            setProgress((p) => ({ ...p, stage: "saving" }));
-            const saveRes = await saveCompletedGroup(i);
-            setProgress((p) => ({ ...p, stage: "reading" }));
-            if (saveRes.nameCheck || saveRes.duplicate) {
-              setNameCheck({
-                pending: { jsons: jsons.slice(0, i), pages: pages.slice(0, i) },
-                rest: { jsons: [], pages: pages.slice(i) },
-                res: saveRes,
-                i,
-                savedSoFar,
-              });
-              setProgress(null);
-              return;
-            }
-            setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
-            groupStart = i;
-            groupDate = pageDate;
-          } else if (jsons.length === 1) {
-            groupDate = pageDate;
-          }
+      if (!pause) {
+        // Save the final group
+        setProgress((p) => ({ ...p, stage: "saving" }));
+        const groupJsons = jsons.slice(groupStart);
+        const groupPages = pages.slice(groupStart);
+        const finalRes = await saveGroup(groupJsons, groupPages);
+        setProgress(null);
+        if (finalRes.nameCheck || finalRes.duplicate) {
+          pause = {
+            kind: finalRes.nameCheck ? "nameCheck" : "duplicate",
+            res: finalRes,
+            resumeFrom: null, // pile is finished; only this report is pending
+            resumeIndex: null,
+            pendingGroup: { groupJsons, groupPages },
+          };
+        } else {
+          savedSoFar.push(...(finalRes.saved ? [finalRes.saved] : []));
+          setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+          setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+          setFacts(null);
         }
       }
 
-      // Save the final group
-      setProgress((p) => ({ ...p, stage: "saving" }));
-      const finalRes = await saveCompletedGroup(jsons.length);
-      setProgress(null);
-      if (finalRes.nameCheck || finalRes.duplicate) {
-        setNameCheck({
-          pending: { jsons, pages },
-          rest: null,
-          res: finalRes,
-          i: jsons.length,
-          savedSoFar,
+      if (pause) {
+        // Sync refs so the resume path continues from the right position
+        groupStartRef.current = pause.resumeFrom
+          ? pause.resumeFrom.groupStart
+          : groupStart;
+        groupDateRef.current = pause.resumeFrom
+          ? pause.resumeFrom.groupDate
+          : groupDate;
+        setPauseState({
+          kind: pause.kind,
+          res: pause.res,
+          // Everything the resume needs: the unread pages, the loop
+          // variables, and what's already saved.
+          context: {
+            pages,
+            jsons,
+            groupStart: pause.resumeFrom ? pause.resumeFrom.groupStart : groupStart,
+            groupDate: pause.resumeFrom ? pause.resumeFrom.groupDate : groupDate,
+            resumeIndex: pause.resumeIndex,
+            pendingGroup: pause.pendingGroup || null,
+            savedSoFar,
+            skippedSoFar,
+          },
         });
-        return;
+        setProgress(null);
       }
-      setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
-      setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
-      setFacts(null);
     } catch (err) {
       setProgress(null);
       setFacts(null);
@@ -188,38 +232,190 @@ export default function AddReport() {
     setSkipped(null);
     setDupes(null);
     setNameCheck(null);
+    setPauseState(null);
     setError(null);
     setPartialError(null);
   }
 
-  // After the person answers a name-check or duplicate question mid-pile,
-  // save the pending group with confirmation. Earlier reports were already
-  // saved; the rest of the pile was never read, so they re-add the pages.
-  async function resolvePending(confirm) {
-    const { pending, res } = nameCheck || dupes;
-    const savedSoFar = (nameCheck || dupes).savedSoFar || [];
-    const wasNameCheck = Boolean(nameCheck);
+  // Answer to a mid-pile question: save (or drop) the questioned report,
+  // then RESUME reading the rest of the pile from where it paused — the
+  // same pages, the same loop position, nothing re-uploaded.
+  async function answerPause(save) {
+    const { kind, res, context } = pauseState;
+    const {
+      pages, jsons, groupStart, groupDate, resumeIndex, pendingGroup,
+      savedSoFar, skippedSoFar,
+    } = context;
+    setPauseState(null);
     setNameCheck(null);
     setDupes(null);
-    if (!confirm) {
+
+    try {
+      // Save the questioned report if the person said yes
+      if (save) {
+        const groupJsons = pendingGroup
+          ? pendingGroup.groupJsons
+          : jsons.slice(groupStart, resumeIndex);
+        const groupPages = pendingGroup
+          ? pendingGroup.groupPages
+          : pages.slice(groupStart, resumeIndex);
+        const saveRes = await fetchWithTimeout("/api/save-one", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true }),
+        });
+        if (saveRes.saved) savedSoFar.push(saveRes.saved);
+        if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
+      }
+
+      if (resumeIndex == null) {
+        // The pile was finished; this was the last report
+        setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+        setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+        setFacts(null);
+        return;
+      }
+
+      // Resume: continue reading from resumeIndex
+      setProgress({ done: resumeIndex, total: pages.length });
+      setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
+
+      const PARALLEL = 3;
+      for (let batchStart = resumeIndex; batchStart < pages.length; batchStart += PARALLEL) {
+        const batchEnd = Math.min(batchStart + PARALLEL, pages.length);
+        setProgress((p) => ({ ...p, stage: "reading" }));
+        const responses = await Promise.all(
+          pages.slice(batchStart, batchEnd).map((image) =>
+            fetchWithTimeout("/api/read-one", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ image }),
+            })
+          )
+        );
+        const firstError = responses.find((r) => r.error);
+        if (firstError) throw new Error(firstError.error);
+
+        for (let i = batchStart; i < batchEnd; i++) {
+          const res2 = responses[i - batchStart];
+          jsons.push(res2.json);
+          setProgress({ done: i + 1, total: pages.length });
+
+          const pageReport = res2.json.report || {};
+          setFacts((prev) => {
+            const pageDate = pageReport.date ?? null;
+            const reportChanged =
+              prev === null || (pageDate !== null && pageDate !== prev.dateKey);
+            if (reportChanged) {
+              return {
+                dateKey: pageDate,
+                type: pageReport.type || null,
+                date: pageReport.date_as_printed || pageDate,
+                provider: pageReport.provider || null,
+                reportsFound: (prev?.reportsFound || 0) + 1,
+                results: prev?.results || 0,
+                savedCount: prev?.savedCount || 0,
+              };
+            }
+            return {
+              ...prev,
+              type: prev.type || pageReport.type || null,
+              provider: prev.provider || pageReport.provider || null,
+              results: prev.results + (res2.json.results?.length || 0),
+            };
+          });
+
+          const pageDate = pageReport.date ?? null;
+          const isNewDate =
+            jsons.length > 1 &&
+            pageDate !== null &&
+            pageDate !== groupDateRef.current &&
+            groupDateRef.current !== null;
+
+          if (isNewDate) {
+            setProgress((p) => ({ ...p, stage: "saving" }));
+            // The group that just completed: from the current group start to i
+            const gs = groupStartRef.current;
+            const groupJsons = jsons.slice(gs, i);
+            const groupPages = pages.slice(gs, i);
+            const saveRes = await fetchWithTimeout("/api/save-one", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ jsons: groupJsons, pages: groupPages }),
+            });
+            if (saveRes.error) throw new Error(saveRes.error);
+            if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
+            if (saveRes.nameCheck || saveRes.duplicate) {
+              setPauseState({
+                kind: saveRes.nameCheck ? "nameCheck" : "duplicate",
+                res: saveRes,
+                context: {
+                  pages, jsons,
+                  groupStart: i,
+                  groupDate: pageDate,
+                  resumeIndex: i,
+                  pendingGroup: null,
+                  savedSoFar, skippedSoFar,
+                },
+              });
+              setProgress(null);
+              return;
+            }
+            if (saveRes.saved) savedSoFar.push(saveRes.saved);
+            setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
+            groupStartRef.current = i;
+            groupDateRef.current = pageDate;
+          } else if (jsons.length === resumeIndex + 1) {
+            groupDateRef.current = groupDateRef.current ?? pageDate;
+          }
+        }
+      }
+
+      // Save the final group
+      setProgress((p) => ({ ...p, stage: "saving" }));
+      const gs = groupStartRef.current;
+      const groupJsons = jsons.slice(gs);
+      const groupPages = pages.slice(gs);
+      const finalRes = await fetchWithTimeout("/api/save-one", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ jsons: groupJsons, pages: groupPages }),
+      });
+      setProgress(null);
+      if (finalRes.nameCheck || finalRes.duplicate) {
+        setPauseState({
+          kind: finalRes.nameCheck ? "nameCheck" : "duplicate",
+          res: finalRes,
+          context: {
+            pages, jsons,
+            groupStart: gs,
+            groupDate: groupDateRef.current,
+            resumeIndex: null,
+            pendingGroup: { groupJsons, groupPages },
+            savedSoFar, skippedSoFar,
+          },
+        });
+        return;
+      }
+      if (finalRes.saved) savedSoFar.push(finalRes.saved);
+      if (finalRes.droppedPages?.length) skippedSoFar.push(...finalRes.droppedPages);
       setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
-      return;
+      setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+      setFacts(null);
+    } catch (err) {
+      setProgress(null);
+      setFacts(null);
+      setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+      setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
+      setPartialError({ message: err.message, savedCount: savedSoFar.length });
     }
-    const saveRes = await fetchWithTimeout("/api/save-one", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        jsons: pending.jsons,
-        pages: pending.pages,
-        confirm,
-      }),
-    });
-    if (saveRes.error) {
-      setError(saveRes.error);
-      return;
-    }
-    if (saveRes.saved) savedSoFar.push(saveRes.saved);
-    setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
+  }
+
+  // Legacy resolver kept for the Saved screen's flow; ask screens now go
+  // through answerPause (which resumes reading).
+  async function resolvePending(confirm) {
+    if (pauseState) return answerPause(confirm);
+    setSavedList(null);
   }
 
   if (progress) {
@@ -303,118 +499,37 @@ export default function AddReport() {
     );
   }
 
-  if (nameCheck) {
-    const { names, idName } = nameCheck.res.nameCheck;
-    const savedCount = nameCheck.savedSoFar?.length || 0;
-    // The spellings differ only slightly (a typo or a lab variation) —
-    // say so, and show exactly which word differs, so the person can check
-    // the paper in seconds. The app never decides; the person always answers.
-    const nearMiss = names.length === 2 && spellingsNear(names[0].name, names[1].name);
+  if (pauseState) {
+    const isNameCheck = pauseState.kind === "nameCheck";
+    const hasRest = pauseState.context.resumeIndex != null;
+    const savedCount = pauseState.context.savedSoFar?.length || 0;
     return (
       <div className="page">
         <div className="top-bar">
           <a href="/">← My reports</a>
         </div>
-        <h1 style={{ fontSize: 26 }}>
-          {nearMiss ? "Two spellings of the name" : "Two different names on these pages"}
-        </h1>
-        <div className="strong-box" style={{ marginTop: 16 }}>
-          <p>
-            {nearMiss
-              ? "The pages print the patient's name with slightly different spellings:"
-              : "The pages you added print more than one patient name:"}
-          </p>
-          {names.map((n) => (
-            <p key={n.name} style={{ marginTop: 8 }}>
-              <strong>{n.name}</strong>
-              <br />
-              <span className="small">
-                printed on {n.pages.length === 1 ? `page ${n.pages[0]}` : `pages ${n.pages.join(", ")}`}
-              </span>
-            </p>
-          ))}
-          {nearMiss && (
-            <p className="small" style={{ marginTop: 8 }}>
-              Check the papers: if both spellings are really printed (labs do
-              spell names differently), it&apos;s the same person — save them.
-              If one is a misread, don&apos;t save this report; add that page
-              again as a clearer photo.
-            </p>
-          )}
-          {idName && (
-            <p className="small" style={{ marginTop: 8 }}>
-              My ID says: {idName}
-            </p>
-          )}
-          <p className="small" style={{ marginTop: 8 }}>
-            A report that belongs to someone else would mix their results into
-            these graphs.
-          </p>
-        </div>
+        {isNameCheck ? (
+          <NameQuestion pauseState={pauseState} onAnswer={answerPause} />
+        ) : (
+          <DuplicateQuestion pauseState={pauseState} onAnswer={answerPause} />
+        )}
         {savedCount > 0 && (
           <p className="small" style={{ marginTop: 8 }}>
-            {savedCount} earlier report{savedCount === 1 ? " was" : "s were"} already saved.
-            The unread pages after this report weren&apos;t added — add them
-            again after you&apos;ve checked.
+            {savedCount} report{savedCount === 1 ? " was" : "s were"} already saved
+            from this pile.
           </p>
         )}
-        <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
-          <button
-            className="primary-button"
-            onClick={() => resolvePending(true)}
-          >
-            This report is his too — save it
-          </button>
-          <button
-            className="secondary-button"
-            onClick={() => resolvePending(false)}
-          >
-            Don&apos;t save it — I&apos;ll check the pages
-          </button>
-        </div>
-        <p className="footer-note">
-          This app keeps your reports in one place. It doesn&apos;t give medical
-          advice.
-        </p>
-      </div>
-    );
-  }
-
-  if (dupes) {
-    const d = dupes.res.duplicate;
-    const savedCount = dupes.savedSoFar?.length || 0;
-    return (
-      <div className="page">
-        <div className="top-bar">
-          <a href="/">← My reports</a>
-        </div>
-        <h1 style={{ fontSize: 26 }}>You already saved this report</h1>
-        <div className="strong-box" style={{ marginTop: 16 }}>
-          <p>
-            A report from <strong>{d.provider || "the same provider"}</strong>
-            , dated <strong>{d.date || "the same date"}</strong>, with{" "}
-            {d.count} results, is already in your reports.
+        {hasRest ? (
+          <p className="small" style={{ marginTop: 4 }}>
+            After you answer, reading continues from page{" "}
+            {pauseState.context.resumeIndex + 1} of {pauseState.context.pages.length}{" "}
+            — you don&apos;t need to re-add anything.
           </p>
-          <p className="small" style={{ marginTop: 8 }}>
-            Saving the same report twice puts every number twice in your tests
-            and graphs.
-          </p>
-        </div>
-        {savedCount > 0 && (
-          <p className="small" style={{ marginTop: 8 }}>
-            {savedCount} earlier report{savedCount === 1 ? " was" : "s were"} saved from this
-            pile. The unread pages after the duplicate weren&apos;t added — add
-            them again if you want them.
+        ) : (
+          <p className="small" style={{ marginTop: 4 }}>
+            This was the last report in the pile.
           </p>
         )}
-        <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
-          <button className="primary-button" onClick={() => resolvePending(false)}>
-            Don&apos;t save it again
-          </button>
-          <button className="secondary-button" onClick={() => resolvePending(true)}>
-            Save it anyway
-          </button>
-        </div>
         <p className="footer-note">
           This app keeps your reports in one place. It doesn&apos;t give medical
           advice.
@@ -640,9 +755,27 @@ function WaitingFact({ done, total }) {
 // only to word the question helpfully. Never decides anything: the ask
 // screen shows both spellings either way.
 function spellingsNear(a, b) {
-  const wa = String(a).toUpperCase().split(/\s+/);
-  const wb = String(b).toUpperCase().split(/\s+/);
+  const strip = (s) =>
+    String(s)
+      .toUpperCase()
+      .replace(/[^A-Z ]/g, "")
+      .split(/\s+/)
+      // courtesy titles aren't part of the name
+      .filter((w) => !["MR", "MRS", "MS", "DR", "DATUK", "DATO"].includes(w));
+  const wa = strip(a);
+  const wb = strip(b);
+  if (wa.length === 0 || wb.length === 0) return false;
   if (wa.length !== wb.length) return false;
+  // Same words in a different order (AH KOW TAN vs TAN AH KOW — different labs
+  // print name order differently): same name, near.
+  if (
+    wa.length === wb.length &&
+    wa.every((w) => wb.includes(w)) &&
+    wb.every((w) => wa.includes(w)) &&
+    wa.join(" ") !== wb.join(" ")
+  ) {
+    return true;
+  }
   let diffs = 0;
   for (let i = 0; i < wa.length; i++) {
     if (wa[i] === wb[i]) continue;
@@ -703,4 +836,88 @@ async function fetchWithTimeout(url, options, timeoutMs = 120000) {
   } finally {
     clearTimeout(timer);
   }
+}
+
+// Name question: the person always decides. Near-identical spellings get a
+// clearer question pointing at the paper.
+function NameQuestion({ pauseState, onAnswer }) {
+  const { names, idName } = pauseState.res.nameCheck;
+  const nearMiss =
+    names.length === 2 && spellingsNear(names[0].name, names[1].name);
+  return (
+    <>
+      <h1 style={{ fontSize: 26 }}>
+        {nearMiss ? "Two spellings of the name" : "Two different names on these pages"}
+      </h1>
+      <div className="strong-box" style={{ marginTop: 16 }}>
+        <p>
+          {nearMiss
+            ? "The pages print the patient's name with slightly different spellings:"
+            : "The pages you added print more than one patient name:"}
+        </p>
+        {names.map((n) => (
+          <p key={n.name} style={{ marginTop: 8 }}>
+            <strong>{n.name}</strong>
+            <br />
+            <span className="small">
+              printed on {n.pages.length === 1 ? `page ${n.pages[0]}` : `pages ${n.pages.join(", ")}`}
+            </span>
+          </p>
+        ))}
+        {nearMiss && (
+          <p className="small" style={{ marginTop: 8 }}>
+            Check the papers: if both spellings are really printed (labs do
+            spell names differently), it&apos;s the same person — save it.
+            If one is a misread, don&apos;t save this report; add that page
+            again as a clearer photo.
+          </p>
+        )}
+        {idName && (
+          <p className="small" style={{ marginTop: 8 }}>
+            My ID says: {idName}
+          </p>
+        )}
+        <p className="small" style={{ marginTop: 8 }}>
+          A report that belongs to someone else would mix their results into
+          these graphs.
+        </p>
+      </div>
+      <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
+        <button className="primary-button" onClick={() => onAnswer(true)}>
+          This report is his too — save it
+        </button>
+        <button className="secondary-button" onClick={() => onAnswer(false)}>
+          Don&apos;t save it — I&apos;ll check the pages
+        </button>
+      </div>
+    </>
+  );
+}
+
+function DuplicateQuestion({ pauseState, onAnswer }) {
+  const d = pauseState.res.duplicate;
+  return (
+    <>
+      <h1 style={{ fontSize: 26 }}>You already saved this report</h1>
+      <div className="strong-box" style={{ marginTop: 16 }}>
+        <p>
+          A report from <strong>{d.provider || "the same provider"}</strong>
+          , dated <strong>{d.date || "the same date"}</strong>, with{" "}
+          {d.count} results, is already in your reports.
+        </p>
+        <p className="small" style={{ marginTop: 8 }}>
+          Saving the same report twice puts every number twice in your tests
+          and graphs.
+        </p>
+      </div>
+      <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
+        <button className="primary-button" onClick={() => onAnswer(false)}>
+          Don&apos;t save it again
+        </button>
+        <button className="secondary-button" onClick={() => onAnswer(true)}>
+          Save it anyway
+        </button>
+      </div>
+    </>
+  );
 }
