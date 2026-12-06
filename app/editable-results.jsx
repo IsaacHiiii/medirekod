@@ -4,15 +4,23 @@ import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
 
-// ONE edit-mode toggle for the whole results area (✎ at the top of the
-// page). Off: clean reading view. On: every row in every section becomes
-// editable. Sections are passed in as pre-rendered headings + row lists.
+// ONE edit-mode toggle for the whole page, pinned to the top-right corner
+// (next to the Back link). Off: clean reading view. On: every row in every
+// section shows a pencil. The results render where the page places <div
+// id="results-area">; the toggle floats above it.
 export default function EditableResults({ id, pageCount, sections }) {
   const [editMode, setEditMode] = useState(false);
 
   return (
-    <div>
-      <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
+    <>
+      <div
+        style={{
+          position: "fixed",
+          top: 20,
+          right: 24,
+          zIndex: 20,
+        }}
+      >
         <button
           onClick={() => setEditMode((v) => !v)}
           aria-label={editMode ? "Turn off edit mode" : "Turn on edit mode"}
@@ -27,11 +35,13 @@ export default function EditableResults({ id, pageCount, sections }) {
             minHeight: 44,
             minWidth: 44,
             padding: "0 14px",
+            boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
           }}
         >
           ✎ {editMode ? "Editing" : "Edit"}
         </button>
       </div>
+      <div>
       {sections.map((section, si) => (
         <div key={si}>
           <h3
@@ -64,7 +74,8 @@ export default function EditableResults({ id, pageCount, sections }) {
           </div>
         </div>
       ))}
-    </div>
+      </div>
+    </>
   );
 }
 
