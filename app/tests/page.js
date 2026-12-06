@@ -42,6 +42,12 @@ export default async function MyTestsPage() {
   const first = tests[0]?.readings[0]?.reportDate?.slice(0, 4);
   const last = tests[0]?.readings[tests[0].readings.length - 1]?.reportDate?.slice(0, 4);
   const span = tests.length > 0 && first ? `, ${first} to ${last}` : "";
+  // Headline span covers all reports, not just the first test
+  const allYears = new Set(tests.flatMap((t) => t.readings.map((r) => r.reportDate?.slice(0, 4)).filter(Boolean)));
+  const minYear = allYears.size ? Math.min(...allYears) : null;
+  const maxYear = allYears.size ? Math.max(...allYears) : null;
+  const allSpan =
+    minYear ? `, ${minYear} to ${maxYear}` : "";
 
   function TestRow({ t }) {
     const latest = t.readings[t.readings.length - 1];
@@ -66,7 +72,8 @@ export default async function MyTestsPage() {
         <div className="small" style={{ display: "flex", justifyContent: "space-between" }}>
           <span>
             {t.readings.length} result{t.readings.length === 1 ? "" : "s"}
-            {t.readings.length > 1 && ` since ${t.readings[0].reportDate?.slice(0, 4)}`}
+            {t.readings.length > 1 &&
+              `, ${describeYears(t.readings.map((r) => r.reportDate?.slice(0, 4)))}`}
           </span>
           {latest.unit_as_printed && <span>{latest.unit_as_printed}</span>}
         </div>
@@ -79,7 +86,7 @@ export default async function MyTestsPage() {
       <h1>My tests</h1>
       <p className="small" style={{ marginTop: 8 }}>
         {tests.length > 0
-          ? `From your reports${span}. The tests clinics check most are at the top. Tap one to see how it's changed.`
+          ? `From your reports${allSpan}. The tests clinics check most are at the top. Tap one to see how it's changed.`
           : "Nothing saved yet. Add a report first."}
       </p>
 
@@ -117,4 +124,17 @@ export default async function MyTestsPage() {
       <TabBar active="tests" />
     </div>
   );
+}
+
+// "2011 and 2012", "2011, 2013 and 2015", "2011 to 2015" for consecutive runs
+function describeYears(years) {
+  const sorted = [...new Set(years)].sort();
+  if (sorted.length === 0) return "";
+  // consecutive full run
+  let run = true;
+  for (let i = 1; i < sorted.length; i++) {
+    if (Number(sorted[i]) !== Number(sorted[i - 1]) + 1) run = false;
+  }
+  if (run && sorted.length > 2) return `${sorted[0]} to ${sorted[sorted.length - 1]}`;
+  return sorted.join(sorted.length === 2 ? " and " : ", ").replace(/, ([^,]*)$/, " and $1");
 }
