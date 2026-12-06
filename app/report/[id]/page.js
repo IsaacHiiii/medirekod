@@ -242,15 +242,20 @@ export async function generateStaticParams() {
 }
 
 function ResultRow({ r, id, pageCount }) {
+  const unsure = !r.confident;
   return (
-    <div className="row">
+    <div className="row" style={unsure ? { borderLeft: "3px solid var(--orange)", paddingLeft: 12 } : null}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
         <span style={{ fontWeight: 700 }}>{r.name_as_printed}</span>
         <span
           className="mono"
           style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
         >
-          {r.value_as_printed}
+          {r.value_as_printed ?? (
+            <span className="small" style={{ color: "var(--orange)", fontWeight: 700 }}>
+              no value read
+            </span>
+          )}
           {r.flag ? <span className="out-of-range"> {r.flag}</span> : null}
         </span>
       </div>
@@ -261,7 +266,11 @@ function ResultRow({ r, id, pageCount }) {
         ]
           .filter(Boolean)
           .join(" · ")}
-        {!r.confident ? " · please check" : ""}
+        {unsure ? (
+          <span style={{ color: "var(--orange)", fontWeight: 700 }}>
+            {" "}· the AI wasn&apos;t sure — check the page
+          </span>
+        ) : null}
       </div>
       <div style={{ marginTop: 4 }}>
         <a
