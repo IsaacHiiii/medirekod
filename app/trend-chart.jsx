@@ -62,7 +62,7 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   return (
     <div style={{ width: "100%", height: 220, marginTop: 8 }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: -18 }}>
+        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
           {sameRange && rangeLow != null && rangeHigh != null && (
             <ReferenceArea
               y1={rangeLow}
@@ -93,7 +93,8 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
             axisLine={false}
             tickLine={false}
-            width={54}
+            width={70}
+            tickFormatter={(v) => (Math.round(v * 100) === 0 ? "0" : String(round(v)))}
           />
           <Tooltip
             formatter={(value, name, entry) => [
