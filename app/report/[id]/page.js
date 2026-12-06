@@ -96,61 +96,102 @@ export default async function ReportPage({ params }) {
       </div>
 
       <h2>Results ({results.length})</h2>
-      {LAB_GROUPS.map((labGroup) => {
-        const panels = labGroup.areas
-          .map((area) => ({ area, rows: results.filter((r) => r.body_area === area) }))
-          .filter((p) => p.rows.length > 0);
-        if (panels.length === 0) return null;
-        return (
-          <div key={labGroup.title}>
-            <h3
-              style={{
-                marginTop: 20,
-                marginBottom: 4,
-                fontWeight: 800,
-                fontSize: 18,
-                paddingBottom: 4,
-                borderBottom: "2px solid var(--ink)",
-              }}
-            >
-              {labGroup.title}
-            </h3>
-            {panels.map(({ area, rows }) => (
-              <div key={area} style={{ marginTop: 6 }}>
-                {panels.length > 1 && (
-                  <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>
-                    {labGroup.areaTitles[area] || area}
-                  </div>
-                )}
-                <div className="rows">
-                  {rows.map((r) => (
-                    <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
-                  ))}
-                </div>
+      {results.some((r) => r.section_as_printed) ? (
+        // Grouped by the lab's own printed section headings, in page order
+        (() => {
+          const sections = [];
+          for (const r of results) {
+            const name = r.section_as_printed || "Other results";
+            let section = sections.find((s) => s.name === name);
+            if (!section) {
+              section = { name, rows: [] };
+              sections.push(section);
+            }
+            section.rows.push(r);
+          }
+          return sections.map((section) => (
+            <div key={section.name}>
+              <h3
+                style={{
+                  marginTop: 20,
+                  marginBottom: 4,
+                  fontWeight: 800,
+                  fontSize: 18,
+                  paddingBottom: 4,
+                  borderBottom: "2px solid var(--ink)",
+                }}
+              >
+                {section.name}
+              </h3>
+              <div className="rows">
+                {section.rows.map((r) => (
+                  <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
+                ))}
               </div>
-            ))}
-          </div>
-        );
-      })}
-      {ungroupedResults(results).length > 0 && (
+            </div>
+          ));
+        })()
+      ) : (
+        // Fallback for reports read before sections were captured: grouped
+        // by lab discipline derived from the body area
         <>
-          <h3
-            style={{
-              marginTop: 20,
-              marginBottom: 4,
-              fontWeight: 800,
-              fontSize: 18,
-              paddingBottom: 4,
-              borderBottom: "2px solid var(--ink)",
-            }}
-          >
-            Other results
-          </h3>
-          <div className="rows">
-            {ungroupedResults(results).map((r) => (
-              <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
-            ))}
-          </div>
+          {LAB_GROUPS.map((labGroup) => {
+            const panels = labGroup.areas
+              .map((area) => ({ area, rows: results.filter((r) => r.body_area === area) }))
+              .filter((p) => p.rows.length > 0);
+            if (panels.length === 0) return null;
+            return (
+              <div key={labGroup.title}>
+                <h3
+                  style={{
+                    marginTop: 20,
+                    marginBottom: 4,
+                    fontWeight: 800,
+                    fontSize: 18,
+                    paddingBottom: 4,
+                    borderBottom: "2px solid var(--ink)",
+                  }}
+                >
+                  {labGroup.title}
+                </h3>
+                {panels.map(({ area, rows }) => (
+                  <div key={area} style={{ marginTop: 6 }}>
+                    {panels.length > 1 && (
+                      <div className="small" style={{ fontWeight: 700, marginBottom: 4 }}>
+                        {labGroup.areaTitles[area] || area}
+                      </div>
+                    )}
+                    <div className="rows">
+                      {rows.map((r) => (
+                        <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+          {ungroupedResults(results).length > 0 && (
+            <>
+              <h3
+                style={{
+                  marginTop: 20,
+                  marginBottom: 4,
+                  fontWeight: 800,
+                  fontSize: 18,
+                  paddingBottom: 4,
+                  borderBottom: "2px solid var(--ink)",
+                }}
+              >
+                Other results
+              </h3>
+              <div className="rows">
+                {ungroupedResults(results).map((r) => (
+                  <ResultRow key={r.index} r={r} id={id} pageCount={pageCount} />
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
       {results.length === 0 && (
