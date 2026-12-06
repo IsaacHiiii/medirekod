@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+
+// On a flagged row: "I checked the paper" — either the paper shows no value
+// (not done) or the person types what it actually says.
+export default function ConfirmValue({ reportId, resultIndex }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function submit(action, val) {
+    setBusy(true);
+    const res = await fetch("/api/confirm-value", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: reportId, resultIndex, action, value: val }),
+    }).then((r) => r.json());
+    setBusy(false);
+    if (res.error) {
+      alert(res.error);
+      return;
+    }
+    window.location.reload();
+  }
+
+  if (!editing) {
+    return (
+      <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <button
+          className="secondary-button"
+          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          disabled={busy}
+          onClick={() => submit("blank")}
+        >
+          I checked — the paper shows no value
+        </button>
+        <button
+          className="secondary-button"
+          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          disabled={busy}
+          onClick={() => setEditing(true)}
+        >
+          The paper says something else
+        </button>
+      </div>
+    );
+  }
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (value.trim()) submit("value", value.trim());
+      }}
+      style={{ marginTop: 6, display: "flex", gap: 8 }}
+    >
+      <input
+        className="mono"
+        style={{ fontSize: 18, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--paper)", flex: 1 }}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        placeholder="Type what the paper says"
+        autoFocus
+      />
+      <button className="primary-button" style={{ minHeight: 44, width: "auto", padding: "0 16px" }} disabled={busy}>
+        Save
+      </button>
+    </form>
+  );
+}

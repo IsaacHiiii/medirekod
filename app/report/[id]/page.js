@@ -2,6 +2,7 @@ import { loadReport, listReports } from "@/lib/store";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
+import ConfirmValue from "../../confirm-value";
 
 export const dynamic = "force-dynamic";
 
@@ -266,7 +267,11 @@ function ResultRow({ r, id, pageCount }) {
         ]
           .filter(Boolean)
           .join(" · ")}
-        {unsure ? (
+        {r.verified_by_person ? (
+          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+            {" "}· you checked the paper
+          </span>
+        ) : unsure ? (
           <span style={{ color: "var(--orange)", fontWeight: 700 }}>
             {" "}· the AI wasn&apos;t sure — check the page
           </span>
@@ -282,6 +287,7 @@ function ResultRow({ r, id, pageCount }) {
           {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
         </a>
       </div>
+      {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
     </div>
   );
 }
