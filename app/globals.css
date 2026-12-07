@@ -272,6 +272,24 @@ h3 {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.history-range.open div {
+  white-space: normal;
+  overflow: visible;
+}
+.history-more {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: 2px;
+  padding: 0 10px;
+  border: 1px solid var(--blue);
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--blue);
+  font-family: var(--font-text), sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+}
 .history-value {
   min-width: 52px;
 }

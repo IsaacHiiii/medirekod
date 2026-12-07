@@ -104,6 +104,28 @@ function BigChart({ row, dates, showRange, showLabels }) {
   );
 }
 
+// The printed range: short ones as they are; a long one shows two short
+// lines and a "More" button that opens it in full, in place
+const LINE = 16; // characters that fit the column's width
+function RangeCell({ text }) {
+  const [open, setOpen] = useState(false);
+  if (!text) return <td className="history-range mono">—</td>;
+  const lines = rangeLines(text);
+  const long = lines.length > 2 || lines.some((l) => l.length > LINE);
+  return (
+    <td className={`history-range mono${open ? " open" : ""}`}>
+      {(open || !long ? lines : lines.slice(0, 2)).map((line, k) => (
+        <div key={k}>{line}</div>
+      ))}
+      {long && (
+        <button type="button" className="history-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? "Less" : "More"}
+        </button>
+      )}
+    </td>
+  );
+}
+
 export default function HistoryTable({ dates, rows }) {
   const [open, setOpen] = useState(null); // index of the row shown large
   const [showRange, setShowRange] = useState(false);
@@ -168,18 +190,7 @@ export default function HistoryTable({ dates, rows }) {
                     {c?.out && <span className="sr-only"> outside the printed range</span>}
                   </td>
                 ))}
-                <td className="history-range mono" title={r.range || undefined}>
-                  {/* At most two short lines here (a long graded range would make
-                      the whole row tall); the big graph shows it in full */}
-                  {r.range
-                    ? (() => {
-                        const lines = rangeLines(r.range);
-                        return lines.slice(0, 2).map((line, k) => (
-                          <div key={k}>{k === 1 && lines.length > 2 ? `${line} …` : line}</div>
-                        ));
-                      })()
-                    : "—"}
-                </td>
+                <RangeCell text={r.range} />
               </tr>
             ))}
           </tbody>
