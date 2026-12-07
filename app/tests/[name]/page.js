@@ -3,7 +3,7 @@ import BackLink from "../../back-link";
 import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
-import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit } from "@/lib/results";
+import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit, sampleLabel } from "@/lib/results";
 import { displayValue, rangeLabel, unitText, tidyCase } from "@/lib/units";
 import OutMark from "../../out-mark";
 import RangeBands from "../../range-bands";
@@ -154,7 +154,10 @@ export default async function TestPage({ params }) {
         {[...readings].reverse().map((r) => (
           <div className="row" key={`${r.reportId}-${r.index}`}>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
-              <strong className="mono">{r.reportDate?.slice(0, 4)}</strong>
+              <span>
+                <strong className="mono">{r.reportDate?.slice(0, 4)}</strong>
+                {sampleLabel(r) && <span className="small">, {sampleLabel(r)}</span>}
+              </span>
               <span
                 className={`result-value${r.number == null ? " words" : ""}`}
                 style={{ color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)" }}

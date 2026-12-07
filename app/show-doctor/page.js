@@ -2,7 +2,7 @@ import Link from "next/link";
 import TabBar from "../TabBar";
 import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
-import { allResults, groupByTest, isOutOfRange, AREA_ORDER } from "@/lib/results";
+import { allResults, groupByTest, isOutOfRange, AREA_ORDER, sampleLabel } from "@/lib/results";
 import SmallTrend from "../small-trend";
 import { formatDate, displayValue, tidyCase, rangeLabel, unitText } from "@/lib/units";
 import OutMark from "../out-mark";
@@ -35,7 +35,7 @@ export default async function ShowDoctorPage() {
   // Latest results: one reading per test, from the latest report that has it
   const latest = tests
     // the test's merged name, not one report's spelling of it
-    .map((t) => ({ ...t.readings[t.readings.length - 1], standard_name: t.standard_name, body_area: t.body_area }))
+    .map((t) => ({ ...t.readings[t.readings.length - 1], standard_name: t.standard_name, body_area: t.body_area, sample: sampleLabel(t.readings[t.readings.length - 1]) }))
     .filter((r) => r.number != null)
     .sort((a, b) => (b.reportDate || "").localeCompare(a.reportDate || ""));
   const latestReport = latest[0];
@@ -272,6 +272,7 @@ function ResultLine({ r, noRange, year }) {
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
         <span>
           {r.standard_name}
+          {r.sample && <span className="small">, {r.sample}</span>}
           {year && <span className="small mono"> ({r.reportDate?.slice(0, 4)})</span>}
         </span>
         <span className="mono" style={{ fontWeight: 700, whiteSpace: "nowrap", color: out ? "var(--orange)" : "var(--ink)" }}>

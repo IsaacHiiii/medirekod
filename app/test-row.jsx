@@ -40,8 +40,9 @@ export default function TestRow({ t, showArea = false }) {
           : displayValue(latest)}
         {isOut(latest) && <OutMark />}
         {latest.number != null && unitText(latest) && (
-          <div className="small" style={{ fontWeight: 400 }}>
-            {unitText(latest)}
+          <div className="small" style={{ fontWeight: 400, whiteSpace: "normal" }}>
+            {/* a long unit wraps after "/" (ml/min/1.73) */}
+            {unitText(latest).replace(/\//g, "/\u200B")}
           </div>
         )}
       </div>

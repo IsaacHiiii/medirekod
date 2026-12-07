@@ -180,15 +180,17 @@ a.row {
 }
 .test-row-graph {
   flex: none;
-  width: 48px;
+  width: 44px;
   margin-right: 4px;
   display: flex;
 }
+/* Fixed width so every graph lane sits at the same place */
 .test-row-value {
   flex: none;
-  min-width: 64px;
+  width: 80px;
 }
 .test-row-value.words {
+  width: auto;
   max-width: 132px;
 }
 /* No graph (1-2 results, or words): no empty lane */
