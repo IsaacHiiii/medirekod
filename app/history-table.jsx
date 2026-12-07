@@ -35,7 +35,7 @@ function points(row) {
 }
 
 function MiniChart({ row, n }) {
-  const W = 72, H = 28, px = 6, py = 5;
+  const W = 64, H = 28, px = 5, py = 5;
   const pts = points(row).filter(Boolean);
   const vs = pts.map((p) => p.v);
   const lo = Math.min(...vs), span = Math.max(...vs) - lo || 1;
@@ -71,7 +71,8 @@ function BigChart({ row, dates, showRange, showLabels }) {
   const limit = (v, text) => (
     <g>
       <line x1={m.left} x2={W - m.right} y1={y(v)} y2={y(v)} stroke="var(--blue)" strokeWidth="1.2" strokeDasharray="5 4" />
-      <text x={W - m.right} y={y(v) - 4} textAnchor="end" fontSize="10" fill="var(--blue)" className="mono">{text} {v}</text>
+      {/* left of the first point, with a paper halo so a dot never hides it */}
+      <text x={m.left + 4} y={y(v) - 5} fontSize="10" fill="var(--blue)" className="mono" stroke="var(--paper)" strokeWidth="3" paintOrder="stroke">{text} {v}</text>
     </g>
   );
   return (
@@ -155,7 +156,7 @@ export default function HistoryTable({ dates, rows, latest }) {
   const follow = (from, to) => {
     if (to.current && to.current.scrollLeft !== from.current.scrollLeft) to.current.scrollLeft = from.current.scrollLeft;
   };
-  const cols = [112, 104, ...dates.map(() => 64), 136];
+  const cols = [112, 92, ...dates.map(() => 64), 136];
   const tableWidth = { width: cols.reduce((a, b) => a + b, 0), minWidth: "100%" };
   const colgroup = (
     <colgroup>
@@ -231,8 +232,8 @@ export default function HistoryTable({ dates, rows, latest }) {
                   <td>
                     <button type="button" className="history-spark" onClick={() => setOpen(i)} aria-label={`Bigger graph of ${r.name}`}>
                       <MiniChart row={r} n={n} />
-                      {/* blue = tappable everywhere in the app */}
-                      <svg className="history-zoom" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                      {/* a quiet zoom mark in the graph's corner */}
+                      <svg className="history-zoom" width="11" height="11" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
                         <circle cx="10.5" cy="10.5" r="6.5" />
                         <path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" />
                       </svg>

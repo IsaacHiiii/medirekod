@@ -249,7 +249,8 @@ h3 {
 }
 .history-table {
   table-layout: fixed;
-  border-collapse: collapse;
+  border-collapse: separate; /* collapsed borders don't move with the frozen name column */
+  border-spacing: 0;
   font-size: 14px;
 }
 .history-table th,
@@ -264,6 +265,7 @@ h3 {
   border-bottom: none;
 }
 .history-table thead th {
+  border-bottom: none; /* the strip's own shadow draws this line */
   background: var(--band);
   font-size: 13px;
   font-weight: 700;
@@ -337,11 +339,10 @@ h3 {
   white-space: normal;
 }
 .history-spark {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  position: relative;
+  display: block;
   margin: 0 auto;
-  padding: 8px 6px;
+  padding: 8px 12px 8px 4px; /* the right gutter holds the zoom mark, clear of the last dot */
   border: none;
   border-radius: 6px;
   background: none;
@@ -356,8 +357,10 @@ h3 {
   background: var(--band);
 }
 .history-zoom {
-  flex: none;
-  color: var(--blue);
+  position: absolute;
+  top: 3px;
+  right: 1px;
+  color: var(--band-edge);
 }
 .history-dialog {
   margin: auto;
