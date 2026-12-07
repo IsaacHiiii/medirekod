@@ -157,12 +157,16 @@ export default function AddReport() {
               const saveRes = await saveGroup(groupJsons, groupPages);
               if (saveRes.nameCheck || saveRes.duplicate) {
                 // Pause: keep the rest of the pile (pages + this run's
-                // state) so the answer resumes from page i.
+                // state) so the answer resumes from page i. Page i is read
+                // again on resume, so drop its reading now: jsons[n] must
+                // always be page n, or results point at the wrong page.
+                jsons.length = i;
                 return {
                   kind: saveRes.nameCheck ? "nameCheck" : "duplicate",
                   res: saveRes,
                   resumeFrom: { groupStart: i, groupDate: pageDate },
                   resumeIndex: i,
+                  pausedStart: groupStart, // where the questioned report began
                 };
               }
               savedSoFar.push(...(saveRes.saved ? [saveRes.saved] : []));
@@ -236,7 +240,8 @@ export default function AddReport() {
           context: {
             pages,
             jsons,
-            groupStart: pause.resumeFrom ? pause.resumeFrom.groupStart : groupStart,
+            // The questioned report's own pages, for "save it" or "check later"
+            groupStart: pause.resumeFrom ? pause.pausedStart : groupStart,
             groupDate: pause.resumeFrom ? pause.resumeFrom.groupDate : groupDate,
             resumeIndex: pause.resumeIndex,
             pendingGroup: pause.pendingGroup || null,
@@ -421,12 +426,13 @@ export default function AddReport() {
             if (saveRes.error) throw new Error(saveRes.error);
             if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
             if (saveRes.nameCheck || saveRes.duplicate) {
+              jsons.splice(i); // page i is read again on resume (see readLoop)
               setPauseState({
                 kind: saveRes.nameCheck ? "nameCheck" : "duplicate",
                 res: saveRes,
                 context: {
                   pages, jsons,
-                  groupStart: i,
+                  groupStart: gs,
                   groupDate: pageDate,
                   resumeIndex: i,
                   pendingGroup: null,
