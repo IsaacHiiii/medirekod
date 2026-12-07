@@ -189,6 +189,20 @@ h3 {
   flex: none;
 }
 
+/* Graded range bands: label | numbers, one band per line */
+.range-bands {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 16px;
+  margin-top: 6px;
+}
+.range-bands > div {
+  display: contents;
+}
+.range-bands dd {
+  color: var(--ink);
+}
+
 /* Allergy-style box: 3 px ink border */
 .strong-box {
   background: var(--sheet);
