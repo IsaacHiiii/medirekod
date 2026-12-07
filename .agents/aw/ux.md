@@ -31,7 +31,7 @@ rules follow the current screens.
 - when the person corrects a value, we keep and show the AI's original reading ("corrected by you (AI read: …)"), not overwrite it
 
 # My ID and Show doctor
-- when a My ID section has no entries, we show "Not recorded", and "None" only after the person ticked that they have none, not a blank
+- when a My ID section has no entries, we show "Not recorded"; sections the person ticked as none are hidden and named once on a "None:" line (Show doctor also lists "Not recorded:" on one line), not a blank or a page of empty headings
 - when allergies are shown, we put them near the top in the 3 px ink-bordered `.strong-box` with what happens ("What happens:" on My ID, "Reaction:" on Show doctor), not in a plain list further down
 - when Show doctor ("Patient record") opens, we show name, age and emergency contact, then allergies, medicines, conditions, past stays and operations, implants, family history and blood type, then the latest results, then the pinned graphs under "Over time", not graphs first
 

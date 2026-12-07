@@ -4,7 +4,7 @@ import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
 import { allResults, groupByTest, isOutOfRange } from "@/lib/results";
 import SmallTrend from "../small-trend";
-import { formatDate } from "@/lib/units";
+import { formatDate, displayValue, tidyCase } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +37,20 @@ export default async function ShowDoctorPage() {
     .filter((r) => r.number != null)
     .sort((a, b) => (b.reportDate || "").localeCompare(a.reportDate || ""));
   const latestReport = latest[0];
+
+  const summary = { none: [], notRecorded: [] };
+  for (const [key, label] of [
+    ["medicines", "medicines"],
+    ["conditions", "conditions"],
+    ["stays", "past stays and operations"],
+  ]) {
+    if (profile.noneFlags?.[key]) summary.none.push(label);
+    else if (!rows(profile[key])) summary.notRecorded.push(label);
+  }
+  if (profile.noneFlags?.implants) summary.none.push("implants");
+  else if (!profile.implants) summary.notRecorded.push("implants");
+  if (!profile.familyHistory) summary.notRecorded.push("family history");
+  if (!profile.bloodType) summary.notRecorded.push("blood type");
   // Tests no report ever printed a range for (weight, BP…): say nothing about range
   const noRange = new Set(
     tests.filter((t) => t.readings.every((r) => !r.range_as_printed)).map((t) => t.standard_name)
@@ -58,7 +72,7 @@ export default async function ShowDoctorPage() {
         </Link>
       </div>
 
-      <h1 style={{ fontSize: 24 }}>{profile.name || "Not recorded"}</h1>
+      <h1 style={{ fontSize: 24 }}>{profile.name ? tidyCase(profile.name) : "Name not recorded"}</h1>
       <p className="small" style={{ marginTop: 4 }}>
         {[age(profile.dob), profile.sex?.toLowerCase()].filter(Boolean).join(", ") || "Age and sex not recorded"}
       </p>
@@ -92,58 +106,83 @@ export default async function ShowDoctorPage() {
         )}
       </div>
 
-      <h2>Medicines</h2>
-      {rows(profile.medicines, profile.noneFlags?.medicines) ? (
-        <div className="rows">
-          {rows(profile.medicines).map((m, i) => (
-            <div className="row" key={i}>
-              {m.name}, {m.for ? `for ${m.for}` : ""}
-              {m.since ? ` (since ${m.since})` : ""}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="small">{profile.noneFlags?.medicines ? "None" : "Not recorded"}</p>
+      {/* Sections with entries; the rest are named on one line each, so a
+          doctor still sees "None" and "Not recorded" without empty headings */}
+      {rows(profile.medicines, profile.noneFlags?.medicines) && (
+        <>
+          <h2>Medicines</h2>
+          <div className="rows">
+            {rows(profile.medicines).map((m, i) => (
+              <div className="row" key={i}>
+                {[m.name, m.for ? `for ${m.for}` : null].filter(Boolean).join(", ")}
+                {m.since ? ` (since ${m.since})` : ""}
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
-      <h2>Conditions</h2>
-      {rows(profile.conditions, profile.noneFlags?.conditions) ? (
-        <div className="rows">
-          {rows(profile.conditions).map((c, i) => (
-            <div className="row" key={i}>
-              {c.what}
-              {c.year ? `, since ${c.year}` : ""}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="small">{profile.noneFlags?.conditions ? "None" : "Not recorded"}</p>
+      {rows(profile.conditions, profile.noneFlags?.conditions) && (
+        <>
+          <h2>Conditions</h2>
+          <div className="rows">
+            {rows(profile.conditions).map((c, i) => (
+              <div className="row" key={i}>
+                {c.what}
+                {c.year ? `, since ${c.year}` : ""}
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
-      <h2>Past stays and operations</h2>
-      {rows(profile.stays, profile.noneFlags?.stays) ? (
-        <div className="rows">
-          {rows(profile.stays).map((s, i) => (
-            <div className="row" key={i}>
-              {s.year}: {s.what}
-              {s.where ? `, ${s.where}` : ""}
-            </div>
-          ))}
-        </div>
-      ) : (
-        <p className="small">{profile.noneFlags?.stays ? "None" : "Not recorded"}</p>
+      {rows(profile.stays, profile.noneFlags?.stays) && (
+        <>
+          <h2>Past stays and operations</h2>
+          <div className="rows">
+            {rows(profile.stays).map((s, i) => (
+              <div className="row" key={i}>
+                {s.year}: {s.what}
+                {s.where ? `, ${s.where}` : ""}
+              </div>
+            ))}
+          </div>
+        </>
       )}
 
-      <h2>Implants</h2>
-      <p className="small">
-        {profile.implants || (profile.noneFlags?.implants ? "None" : "Not recorded")}
-      </p>
+      {(profile.implants || profile.familyHistory || profile.bloodType) && (
+        <div className="rows" style={{ marginTop: 16 }}>
+          {profile.implants && (
+            <div className="row">
+              <span className="small">Implants</span>
+              <div>{profile.implants}</div>
+            </div>
+          )}
+          {profile.familyHistory && (
+            <div className="row">
+              <span className="small">Family history</span>
+              <div>{profile.familyHistory}</div>
+            </div>
+          )}
+          {profile.bloodType && (
+            <div className="row">
+              <span className="small">Blood type</span>
+              <div className="mono">{profile.bloodType}</div>
+            </div>
+          )}
+        </div>
+      )}
 
-      <h2>Family history</h2>
-      <p className="small">{profile.familyHistory || "Not recorded"}</p>
-
-      <h2>Blood type</h2>
-      <p className="mono">{profile.bloodType || "Not recorded"}</p>
+      {summary.none.length > 0 && (
+        <p className="small" style={{ marginTop: 16 }}>
+          <strong>None:</strong> {summary.none.join(", ")}
+        </p>
+      )}
+      {summary.notRecorded.length > 0 && (
+        <p className="small" style={{ marginTop: 4 }}>
+          <strong>Not recorded:</strong> {summary.notRecorded.join(", ")}
+        </p>
+      )}
 
       {latest.length > 0 && (
         <>
@@ -159,13 +198,22 @@ export default async function ShowDoctorPage() {
                 className="row"
                 style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 8, alignItems: "baseline" }}
               >
-                <span>{r.standard_name}</span>
+                <span>
+                  {r.standard_name}
+                  {/* older than the heading's date: say which year */}
+                  {r.reportDate?.slice(0, 4) !== latestReport.reportDate?.slice(0, 4) && (
+                    <span className="small mono"> ({r.reportDate?.slice(0, 4)})</span>
+                  )}
+                </span>
                 <span
                   className="mono"
                   style={{ fontWeight: 700, color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)" }}
                 >
-                  {r.value_as_printed}
+                  {displayValue(r)}
                   {r.flag ? ` ${r.flag}` : ""}
+                  {r.unit_as_printed && (
+                    <span className="small" style={{ fontWeight: 400 }}> {r.unit_as_printed}</span>
+                  )}
                 </span>
                 <span className="small">{noRange.has(r.standard_name) ? "" : r.range_as_printed || "not printed"}</span>
               </Link>
