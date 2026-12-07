@@ -699,35 +699,37 @@ export default function AddReport() {
     // reports" / "Add another report"), so nothing looks unfinished
     return (
       <div className="page">
-        <h1>{list.length ? "✓ Saved" : "Nothing was saved"}</h1>
+        <h1>{partialError ? "The reading stopped" : list.length ? "✓ Saved" : "Nothing was saved"}</h1>
         {partialError ? (
           <>
-            {partialError.savedCount > 0 && (
-              <p style={{ marginTop: 16 }}>
-                {`${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before the problem. Everything saved stays saved.`}
-              </p>
-            )}
-            <div className="strong-box" style={{ marginTop: 12 }}>
-              <strong>The reading stopped</strong>
-              <p className="small" style={{ marginTop: 4 }}>
-                {friendlyError(partialError.message)}
-              </p>
-              {partialError.lastRead && partialError.lastRead.page > 0 && (
-                <p className="small" style={{ marginTop: 4 }}>
+            <p style={{ marginTop: 16 }}>
+              {friendlyError(partialError.message)}{" "}
+              {partialError.savedCount > 0
+                ? `${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before it stopped.`
+                : "Nothing from this upload was saved yet."}
+            </p>
+            {leftover ? (
+              <div className="strong-box" style={{ marginTop: 16, display: "grid", gap: 12 }}>
+                <strong>
+                  {leftover.length} page{leftover.length === 1 ? "" : "s"} still to read
+                </strong>
+                <button className="primary-button" onClick={continueUpload}>
+                  Continue reading
+                </button>
+              </div>
+            ) : (
+              partialError.lastRead?.page > 0 && (
+                <p className="small" style={{ marginTop: 8 }}>
                   It stopped after page {partialError.lastRead.page} of{" "}
                   {partialError.total}
                   {partialError.lastRead.date
                     ? ` (the pages around ${formatDate(partialError.lastRead.date)}${partialError.lastRead.provider ? `, ${partialError.lastRead.provider}` : ""})`
                     : ""}
-                  .
+                  . Add the pages after {partialError.lastRead.page} again. If any are
+                  already saved, the app will ask before saving them twice.
                 </p>
-              )}
-              {leftover && (
-                <button className="primary-button" style={{ marginTop: 12 }} onClick={continueUpload}>
-                  Continue with the {leftover.length} page{leftover.length === 1 ? "" : "s"} not saved
-                </button>
-              )}
-            </div>
+              )
+            )}
           </>
         ) : list.length === 0 ? null : list.length === 1 ? (
           <p style={{ marginTop: 16 }}>
@@ -808,7 +810,7 @@ export default function AddReport() {
           </div>
         )}
         <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
-          <a className="primary-button" href="/reports">
+          <a className={partialError && leftover ? "secondary-button" : "primary-button"} href="/reports">
             See my saved reports
           </a>
           <button className="secondary-button" onClick={reset}>
@@ -1055,7 +1057,7 @@ async function fetchWithTimeout(url, options, timeoutMs = 120000) {
     if (err.name === "AbortError") {
       return { error: "The app stopped responding. Try again, or add fewer pages at once." };
     }
-    return { error: "Couldn't reach the app. Check the internet connection and try again." };
+    return { error: "The internet connection dropped." };
   } finally {
     clearTimeout(timer);
   }
@@ -1161,7 +1163,7 @@ function friendlyError(message) {
     return "The app couldn't read one page. This happens with blurred or very crowded pages.";
   }
   if (m.includes("stopped responding") || m.includes("timeout")) {
-    return "The connection took too long on one page.";
+    return "One page took too long to read.";
   }
   return m;
 }
