@@ -297,6 +297,9 @@ export default function AddReport() {
     setPauseState(null);
     setNameCheck(null);
     setDupes(null);
+    // Straight back to the loading screen while the answer is saved, so the
+    // start screen doesn't flash in between
+    setProgress({ done: resumeIndex ?? pages.length, total: pages.length, stage: "saving" });
 
     // Remember this spelling pair for the rest of the upload
     if (kind === "nameCheck" && save) {
@@ -356,6 +359,7 @@ export default function AddReport() {
 
       if (resumeIndex == null) {
         // The pile was finished; this was the last report
+        setProgress(null);
         setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
         setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
         setFacts(null);
