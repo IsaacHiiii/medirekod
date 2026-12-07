@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import useUnsavedWarning from "./use-unsaved-warning";
 
 // On a flagged row: "I checked the paper" — either the paper shows no value
 // (not done) or the person types what it actually says.
@@ -8,6 +9,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
+  const allowLeave = useUnsavedWarning(editing && value.trim() !== "");
 
   async function submit(action, val) {
     setBusy(true);
@@ -21,6 +23,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
       alert(res.error);
       return;
     }
+    allowLeave();
     window.location.reload();
   }
 

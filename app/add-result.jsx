@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import useUnsavedWarning from "./use-unsaved-warning";
 
 const input = {
   fontSize: 17,
@@ -19,6 +20,8 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [typed, setTyped] = useState(false);
+  const allowLeave = useUnsavedWarning(open && typed);
 
   async function save(e) {
     e.preventDefault();
@@ -46,6 +49,7 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
       setError(res.error);
       return;
     }
+    allowLeave();
     window.location.reload();
   }
 
@@ -58,7 +62,7 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
   }
 
   return (
-    <form className="box" style={{ marginTop: 16, display: "grid", gap: 12 }} onSubmit={save}>
+    <form className="box" style={{ marginTop: 16, display: "grid", gap: 12 }} onSubmit={save} onChange={() => setTyped(true)}>
       <strong>Add a missing result</strong>
       <p className="small">For a line on the paper that isn&apos;t in the list above. Type it exactly as printed.</p>
 
@@ -124,7 +128,10 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
           type="button"
           className="secondary-button"
           style={{ minHeight: 44, width: "auto", padding: "0 20px" }}
-          onClick={() => setOpen(false)}
+          onClick={() => {
+            setOpen(false);
+            setTyped(false);
+          }}
         >
           Cancel
         </button>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import useUnsavedWarning from "./use-unsaved-warning";
 
 // Edit one result row: value, unit, flag. The AI's original is kept and
 // shown, so the correction is visible and the paper remains the reference.
@@ -10,6 +11,10 @@ export default function EditValue({ reportId, r }) {
   const [unit, setUnit] = useState(r.unit_as_printed ?? "");
   const [flag, setFlag] = useState(r.flag ?? "");
   const [busy, setBusy] = useState(false);
+  const allowLeave = useUnsavedWarning(
+    open &&
+      (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? ""))
+  );
 
   async function save() {
     setBusy(true);
@@ -29,6 +34,7 @@ export default function EditValue({ reportId, r }) {
       alert(res.error);
       return;
     }
+    allowLeave();
     window.location.reload();
   }
 
