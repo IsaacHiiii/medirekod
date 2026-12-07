@@ -30,6 +30,9 @@ export default function AddReport() {
   const [pauseState, setPauseState] = useState(null); // mid-pile question + context to resume
   const [declined, setDeclined] = useState(null); // reports the person chose not to save yet
   const [error, setError] = useState(null);
+  // Phone cameras take one photo at a time: collect a report's pages here,
+  // then read them together, so they are saved as one report
+  const [shots, setShots] = useState([]);
   const [partialError, setPartialError] = useState(null); // failure after some saves
   const [stale, setStale] = useState(false); // save done but screen didn't move
 
@@ -649,20 +652,23 @@ export default function AddReport() {
     );
   }
 
-  if (savedList) {
+  // Also when nothing was saved: say why (not a report, unreadable, or the
+  // reading failed) instead of silently going back to the start
+  if (savedList || skipped || partialError) {
+    const list = savedList || [];
     return (
       <div className="page">
         <div className="top-bar">
           <a href="/reports">← My reports</a>
         </div>
-        <h1>✓ Saved</h1>
+        <h1>{list.length ? "✓ Saved" : "Nothing was saved"}</h1>
         {partialError ? (
           <>
-            <p style={{ marginTop: 16 }}>
-              {partialError.savedCount > 0
-                ? `${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before the problem. Everything saved stays saved.`
-                : "Nothing was saved."}
-            </p>
+            {partialError.savedCount > 0 && (
+              <p style={{ marginTop: 16 }}>
+                {`${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before the problem. Everything saved stays saved.`}
+              </p>
+            )}
             <div className="strong-box" style={{ marginTop: 12 }}>
               <strong>The reading stopped</strong>
               <p className="small" style={{ marginTop: 4 }}>
@@ -682,19 +688,19 @@ export default function AddReport() {
               )}
             </div>
           </>
-        ) : savedList.length === 1 ? (
+        ) : list.length === 0 ? null : list.length === 1 ? (
           <p style={{ marginTop: 16 }}>
-            {savedList[0].count} results were added to your reports.
+            {list[0].count} results were added to your reports.
           </p>
         ) : (
           <p style={{ marginTop: 16 }}>
-            {savedList.length} reports were found and saved, one for each
+            {list.length} reports were found and saved, one for each
             date:
           </p>
         )}
-        {savedList.length > 1 && (
+        {list.length > 1 && (
           <div className="rows" style={{ marginTop: 16 }}>
-            {savedList.map((s) => (
+            {list.map((s) => (
               <div className="row" key={s.id}>
                 <strong>{formatDate(s.date) || "No date found"}</strong>
                 <div className="small">{s.count} results</div>
@@ -748,8 +754,8 @@ export default function AddReport() {
                     : `pages ${pages.join(", ")}`
                 )
                 .join(" and ")}
-              . If they were medical reports, add them again as clearer
-              photos.
+              . If {list.length ? "they were medical reports" : "it is a medical report"}, take
+              the photo again: flat, in good light, the whole page in the picture.
             </p>
           </div>
         )}
@@ -783,20 +789,49 @@ export default function AddReport() {
         You won&apos;t need to type. The app reads the pages for you.
       </p>
 
-      <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
-        <button
-          className="primary-button"
-          onClick={() => cameraInput.current.click()}
-        >
-          Take photos of the pages
-        </button>
-        <button
-          className="secondary-button"
-          onClick={() => fileInput.current.click()}
-        >
-          Choose a PDF or photos
-        </button>
-      </div>
+      {shots.length === 0 ? (
+        <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
+          <button
+            className="primary-button"
+            onClick={() => cameraInput.current.click()}
+          >
+            Take photos of the pages
+          </button>
+          <button
+            className="secondary-button"
+            onClick={() => fileInput.current.click()}
+          >
+            Choose a PDF or photos
+          </button>
+        </div>
+      ) : (
+        <div className="strong-box" style={{ marginTop: 32, display: "grid", gap: 12 }}>
+          <p role="status" style={{ fontWeight: 800, fontSize: 20 }}>
+            {shots.length} page{shots.length === 1 ? "" : "s"} taken
+          </p>
+          <p className="small">Take a photo of every page, then read them together.</p>
+          <button className="secondary-button" onClick={() => cameraInput.current.click()}>
+            Take the next page
+          </button>
+          <button
+            className="primary-button"
+            onClick={() => {
+              const files = shots;
+              setShots([]);
+              handleFiles(files);
+            }}
+          >
+            Read {shots.length === 1 ? "this page" : `these ${shots.length} pages`}
+          </button>
+          <button
+            className="small"
+            style={{ background: "none", border: "none", color: "var(--blue)", textDecoration: "underline", minHeight: 44 }}
+            onClick={() => setShots([])}
+          >
+            Start again
+          </button>
+        </div>
+      )}
       <p className="small" style={{ marginTop: 16 }}>
         Add every page, even ones that look empty. If the pile has reports from
         different years, the app splits them by the date printed on each page.
@@ -810,7 +845,11 @@ export default function AddReport() {
         capture="environment"
         multiple
         hidden
-        onChange={(e) => handleFiles(e.target.files)}
+        onChange={(e) => {
+          const picked = Array.from(e.target.files);
+          e.target.value = ""; // so the next photo always triggers a change
+          setShots((s) => [...s, ...picked]);
+        }}
       />
       <input
         ref={fileInput}
@@ -1048,9 +1087,6 @@ function friendlyError(message) {
   }
   if (m.includes("stopped responding") || m.includes("timeout")) {
     return "The connection took too long on one page.";
-  }
-  if (m.includes("Could not reach")) {
-    return "The app lost the connection. Check that it is still running.";
   }
   return m;
 }
