@@ -4,7 +4,8 @@ import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
 import { allResults, groupByTest, isOutOfRange, AREA_ORDER } from "@/lib/results";
 import SmallTrend from "../small-trend";
-import { formatDate, displayValue, tidyCase, rangeLabel, unitText, outFlag } from "@/lib/units";
+import { formatDate, displayValue, tidyCase, rangeLabel, unitText } from "@/lib/units";
+import OutMark from "../out-mark";
 import RangeBands from "../range-bands";
 
 export const dynamic = "force-dynamic";
@@ -275,7 +276,7 @@ function ResultLine({ r, noRange, year }) {
         </span>
         <span className="mono" style={{ fontWeight: 700, whiteSpace: "nowrap", color: out ? "var(--orange)" : "var(--ink)" }}>
           {displayValue(r)}
-          {outFlag(r.flag) ? ` ${r.flag}` : ""}
+          {out && <OutMark />}
         </span>
       </div>
       {(unit || range) && (

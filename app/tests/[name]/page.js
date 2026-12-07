@@ -4,7 +4,8 @@ import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
 import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit } from "@/lib/results";
-import { displayValue, rangeLabel, unitText, tidyCase, outFlag } from "@/lib/units";
+import { displayValue, rangeLabel, unitText, tidyCase } from "@/lib/units";
+import OutMark from "../../out-mark";
 import RangeBands from "../../range-bands";
 import { loadPins } from "@/lib/pins";
 import { loadId } from "@/lib/id";
@@ -101,7 +102,7 @@ export default async function TestPage({ params }) {
               {unitText(latest)}
             </span>
           )}
-          {outFlag(latest.flag) ? <span className="out-of-range"> {latest.flag}</span> : ""}
+          {isOutOfRange(latest) && <OutMark />}
         </div>
         <span className="small">{tidyCase(latest.reportProvider || "")}</span>
         {!(neverRanged && !isOutOfRange(latest)) && (
@@ -164,7 +165,7 @@ export default async function TestPage({ params }) {
                     {unitText(r)}
                   </span>
                 )}
-                {outFlag(r.flag) ? <span className="out-of-range"> {r.flag}</span> : ""}
+                {isOutOfRange(r) && <OutMark />}
               </span>
             </div>
             {/* Clinic, then the range with its bands under it */}

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
-import { tidyName, tidyHeading, rangeLabel, unitText, displayValue, withUnit, outFlag } from "@/lib/units";
+import { tidyName, tidyHeading, rangeLabel, unitText, displayValue, withUnit, isOutOfRange } from "@/lib/units";
+import OutMark from "./out-mark";
 import RangeBands from "./range-bands";
 import { confirmLeave } from "./use-unsaved-warning";
 
@@ -107,7 +108,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
               no value read
             </span>
           )}
-          {r.flag ? <span className={outFlag(r.flag) ? "out-of-range" : undefined}> {r.flag}</span> : null}
+          {isOutOfRange(r) && <OutMark />}
         </span>
         {editMode && (
           <button

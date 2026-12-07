@@ -175,6 +175,15 @@ a.row {
   color: var(--orange);
 }
 
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .footer-note {
   margin-top: 32px;
   text-align: center;
