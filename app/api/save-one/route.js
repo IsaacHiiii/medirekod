@@ -1,5 +1,6 @@
+import { saveChecked } from "@/lib/checks";
 import { mergePages } from "@/lib/merge";
-import { saveReport, listReports, loadReport } from "@/lib/store";
+import { listReports, loadReport } from "@/lib/store";
 import { loadId } from "@/lib/id";
 
 // POST /api/save-one — save ONE completed report (its pages and readings)
@@ -117,7 +118,7 @@ export async function POST(request) {
       }
     }
 
-    const id = await saveReport(merged, keptPages);
+    const id = await saveChecked(merged, keptPages);
     return Response.json({
       saved: { id, date: merged.report.date, count: merged.results.length },
       droppedPages,

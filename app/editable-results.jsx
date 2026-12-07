@@ -140,7 +140,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
           </span>
         ) : unsure ? (
           <span style={{ color: "var(--ink)", fontWeight: 700 }}>
-            {" "}· the AI wasn&apos;t sure, check the page
+            {" "}· {r.check_reason || "the AI wasn't sure, check the page"}
           </span>
         ) : null}
       </div>

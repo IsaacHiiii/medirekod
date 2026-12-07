@@ -1,6 +1,7 @@
-import { readPage } from "@/lib/ilmu";
+import { saveChecked } from "@/lib/checks";
+import { readPage, verifyPage } from "@/lib/ilmu";
 import { mergePages, splitPageIndexes } from "@/lib/merge";
-import { saveReport, listReports } from "@/lib/store";
+import { listReports } from "@/lib/store";
 
 // POST /api/read-page — reads every page image with the ILMU vision model,
 // splits the pages into separate reports by printed date, merges each group
@@ -18,7 +19,7 @@ export async function POST(request) {
 
     const pageJsons = [];
     for (const image of pages) {
-      pageJsons.push(await readPage(image));
+      pageJsons.push(await verifyPage(image, await readPage(image)));
     }
 
     const saved = [];
@@ -28,7 +29,7 @@ export async function POST(request) {
         idx.map((i) => pages[i])
       );
       // Page numbers are within the group, 1..n
-      merged.id = await saveReport(merged, idx.map((i) => pages[i]));
+      merged.id = await saveChecked(merged, idx.map((i) => pages[i]));
       saved.push({ id: merged.id, date: merged.report.date, count: merged.results.length });
     }
 

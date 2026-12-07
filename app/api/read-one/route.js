@@ -1,4 +1,4 @@
-import { readPage } from "@/lib/ilmu";
+import { readPage, verifyPage } from "@/lib/ilmu";
 
 // POST /api/read-one — one ILMU vision call for one page image. Called in a
 // loop by the client so it can show real per-page progress.
@@ -11,7 +11,8 @@ export async function POST(request) {
     if (typeof image !== "string" || !image.startsWith("data:")) {
       return Response.json({ error: "No page image was sent." });
     }
-    const json = await readPage(image);
+    // Read, then a second reading confirms each row (READING.md)
+    const json = await verifyPage(image, await readPage(image));
     return Response.json({ json });
   } catch (error) {
     return Response.json({ error: error.message });

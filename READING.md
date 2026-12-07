@@ -105,3 +105,11 @@ Name matches: "Fasting Blood Sugar" and "Fasting Blood Glucose" → Fasting gluc
 
 - Results with `"confident": false` go on the "Please check one number" card, with the part of the page it came from. Buttons: "Yes, it's right" and "No, change it".
 - Everything else is saved without asking. Every value stays one tap from its original page.
+
+## Checking a reading
+
+No value is trusted on one reading. Two checks run before a report is saved, and each only marks a row for the person to check against the paper ("Check these" on My reports), with the reason. Neither changes a value or says anything about health.
+
+1. Second reading (`verifyPage` in `lib/ilmu.js`): the same page goes back to the model with the rows the first reading found. A row is kept as read only when the second reading confirms that this page prints exactly that value as a result of this visit. Anything else, or a page that couldn't be checked, is marked.
+2. Code checks (`lib/checks.js`), against the person's own saved reports: the saved number must be in the printed text; a printed H or L must agree with the printed range; a value 8 times bigger or smaller than every earlier result for that test (in the same unit) is marked as a likely decimal point or unit slip; a page whose numbers are the same as an earlier report's is marked as a likely summary of past results.
+

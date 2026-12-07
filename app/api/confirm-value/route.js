@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { typedNumber } from "@/lib/units";
 
 const REPORTS_DIR = "private/reports";
 
@@ -30,7 +31,7 @@ export async function POST(request) {
         return Response.json({ error: "No value was given" }, { status: 400 });
       }
       result.value_as_printed = String(value).trim();
-      result.number = Number(value) || null;
+      result.number = typedNumber(value);
       result.confident = true;
       result.verified_by_person = true;
     } else {

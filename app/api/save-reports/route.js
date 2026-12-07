@@ -1,5 +1,6 @@
+import { saveChecked } from "@/lib/checks";
 import { mergePages, splitPageIndexes } from "@/lib/merge";
-import { saveReport, listReports, loadReport, deleteReport } from "@/lib/store";
+import { listReports, loadReport, deleteReport } from "@/lib/store";
 
 // POST /api/save-reports — body: { pages, jsons, confirmDuplicates?,
 // confirmNames?: true }. Checks each new report against saved ones (same
@@ -103,7 +104,7 @@ export async function POST(request) {
         continue; // not saved yet — the person decides
       }
 
-      merged.id = await saveReport(
+      merged.id = await saveChecked(
         merged,
         kept.map((i) => pages[i])
       );
