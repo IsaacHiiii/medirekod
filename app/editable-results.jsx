@@ -3,7 +3,8 @@
 import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
-import { tidyName } from "@/lib/units";
+import { tidyName, rangeLabel } from "@/lib/units";
+import RangeBands from "./range-bands";
 
 // ONE edit-mode toggle for the whole page, pinned to the top-right corner
 // (next to the Back link). Off: clean reading view. On: every row in every
@@ -118,7 +119,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
       <div className="small" style={{ marginTop: 2 }}>
         {[
           r.unit_as_printed,
-          r.range_as_printed ? `Range ${r.range_as_printed}` : null,
+          rangeLabel(r.range_as_printed),
         ]
           .filter(Boolean)
           .join(" · ")}
@@ -144,6 +145,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
           </span>
         ) : null}
       </div>
+      <RangeBands text={r.range_as_printed} />
       <div style={{ marginTop: 4, display: "flex", gap: 12, alignItems: "center" }}>
         <a
           href={`/api/page/${id}/${r.page}`}

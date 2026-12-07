@@ -4,7 +4,8 @@ import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
 import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit } from "@/lib/results";
-import { displayValue } from "@/lib/units";
+import { displayValue, rangeLabel } from "@/lib/units";
+import RangeBands from "../../range-bands";
 import { loadPins } from "@/lib/pins";
 import { loadId } from "@/lib/id";
 
@@ -168,12 +169,13 @@ export default async function TestPage({ params }) {
             </div>
             <div className="small" style={{ marginTop: 2 }}>
               {[
-                r.range_as_printed ? `Range ${r.range_as_printed}` : neverRanged ? null : "Range not printed",
+                rangeLabel(r.range_as_printed) || (neverRanged ? null : "Range not printed"),
                 r.reportProvider,
               ]
                 .filter(Boolean)
                 .join(" · ")}
             </div>
+            <RangeBands text={r.range_as_printed} />
             <div>
               <a
                 href={`/api/page/${r.reportId}/${r.page}`}
