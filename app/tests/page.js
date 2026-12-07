@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
 import TestsSearch from "../tests-search";
-import { allResults, groupByTest, PRIORITY_TESTS, AREA_ORDER } from "@/lib/results";
+import { allResults, groupByTest, PRIORITY_TESTS, AREA_ORDER, isMainTest } from "@/lib/results";
 import TestRow from "../test-row";
 
 export const dynamic = "force-dynamic";
@@ -16,17 +16,33 @@ export default async function MyTestsPage() {
     tests.find((t) => t.standard_name === name)
   ).filter(Boolean);
   const rest = tests.filter((t) => !PRIORITY_TESTS.includes(t.standard_name));
-
-  const areas = new Map();
-  for (const t of rest) {
-    if (!areas.has(t.body_area)) areas.set(t.body_area, []);
-    areas.get(t.body_area).push(t);
-  }
-  const orderedAreas = [...areas.entries()].sort((a, b) => {
-    const ai = AREA_ORDER.indexOf(a[0]);
-    const bi = AREA_ORDER.indexOf(b[0]);
-    return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
-  });
+  // Common tests and anything tracked over 2+ reports first; one-off tests
+  // and examination findings folded away below, so the page stays short
+  const byArea = (list) => {
+    const areas = new Map();
+    for (const t of list) {
+      if (!areas.has(t.body_area)) areas.set(t.body_area, []);
+      areas.get(t.body_area).push(t);
+    }
+    return [...areas.entries()].sort((a, b) => {
+      const ai = AREA_ORDER.indexOf(a[0]);
+      const bi = AREA_ORDER.indexOf(b[0]);
+      return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
+    });
+  };
+  const orderedAreas = byArea(rest.filter(isMainTest));
+  const others = rest.filter((t) => !isMainTest(t));
+  const otherAreas = byArea(others);
+  const areaList = ([area, list]) => (
+    <div key={area}>
+      <h2 style={{ marginTop: 24 }}>{area}</h2>
+      <div className="rows">
+        {list.map((t) => (
+          <TestRow key={t.standard_name} t={t} />
+        ))}
+      </div>
+    </div>
+  );
 
   return (
     <div className="page">
@@ -54,22 +70,25 @@ export default async function MyTestsPage() {
               </div>
             )}
 
-            {orderedAreas.map(([area, list]) => (
-              <div key={area}>
-                <h2 style={{ marginTop: 24 }}>{area}</h2>
-                <div className="rows">
-                  {list.map((t) => (
-                    <TestRow key={t.standard_name} t={t} />
-                  ))}
-                </div>
-              </div>
-            ))}
+            {orderedAreas.map(areaList)}
+
+            {others.length > 0 && (
+              <details style={{ marginTop: 32 }}>
+                <summary className="secondary-button">
+                  Other tests and findings ({others.length})
+                </summary>
+                <p className="small" style={{ marginTop: 12 }}>
+                  Tests with one result so far, and the doctor&apos;s examination notes.
+                </p>
+                {otherAreas.map(areaList)}
+              </details>
+            )}
           </div>
         </TestsSearch>
       )}
 
       <p className="footer-note">
-        Orange means that result was outside the range printed on its report.
+        ■ means that result was outside the range printed on its report.
         This app keeps your reports in one place. It doesn&apos;t give medical
         advice.
       </p>
