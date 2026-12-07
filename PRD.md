@@ -17,7 +17,7 @@ MediRekod (medical + rekod, "record") is a health record that each person owns a
 | Submission deadline | 8 Dec 2026, 12:00 pm |
 | Status | Draft PRD |
 
-Screens are mocked up on the [design canvas](https://claude.ai/artifact/VacHDbne7CfpzMHLSeCRXk), with example numbers for the design only; the app itself uses the parents' real reports from stage 1.
+Screens are mocked up in `design/`, with example numbers for the design only; the app itself uses the parents' real reports from stage 1.
 
 ## Problem
 

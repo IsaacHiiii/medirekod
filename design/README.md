@@ -19,7 +19,6 @@ The numbers and names in these images are made-up examples for the design only. 
 | `4d-saved.png` | Add a report: saved |
 | `5-show-doctor.png` | Show doctor (the phone is handed to the doctor) |
 
-Live canvas with the same screens (clickable): https://claude.ai/artifact/VacHDbne7CfpzMHLSeCRXk
 
 ## Colours
 

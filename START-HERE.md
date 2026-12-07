@@ -53,6 +53,6 @@ Everything ILMUcode needs to build MediRekod is in this folder.
 
 ## Notes
 
-- `PRD.md` matches the PRD doc in Claude as of 6 Dec 2026. After session 0, the copy in this folder (with its Decisions section) is the one to follow.
+- `PRD.md` matches the original PRD doc as of 6 Dec 2026. After session 0, the copy in this folder (with its Decisions section) is the one to follow.
 - Two things to check early: the exact ILMU model names in the ILMU docs, and whether JomBina's free access covers reading reports through the API.
 - Skill credits: Ponytail by Dietrich Gebert and Grill Me / Grilling by Matt Pocock, both MIT licensed (licence files are inside each skill folder).

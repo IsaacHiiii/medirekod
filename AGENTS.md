@@ -77,4 +77,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 - Use the charting skill with the recharts skill when building or changing a graph.
 - After building or changing a flow, review it with the ux skill (graded against .agents/aw/ux.md), then web-design-guidelines on the changed files; fix Critical and High findings with the ponytail skill.
 - Use impeccable only when the user asks, in operate mode, never bolder, overdrive, colorize, delight or animate unless the user asks.
-- The skills are in .claude/skills/ (for Claude Code) and .agents/skills/ (for other agents). The impeccable copy in .agents/skills/ is a different version from the one in .claude/skills/.
+- The skills are in .agents/skills/ and in a local skills folder that isn't in Git. The two impeccable copies are different versions.
