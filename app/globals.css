@@ -147,6 +147,40 @@ h3 {
 /* Tappable rows read as records, not links: ink text */
 a.row {
   color: var(--ink);
+  -webkit-tap-highlight-color: transparent;
+}
+/* Pressed (and hovered with a mouse): a soft band tint, square corners
+   kept inside the rounded list */
+a.row:active {
+  background: var(--band);
+}
+@media (hover: hover) {
+  a.row:hover {
+    background: var(--band);
+  }
+}
+.rows > .row:first-child {
+  border-radius: 5px 5px 0 0;
+}
+.rows > .row:last-child {
+  border-radius: 0 0 5px 5px;
+}
+.rows > .row:only-child {
+  border-radius: 5px;
+}
+
+/* Keyboard focus: one blue ring everywhere; inside a list it sits inset */
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+a.row:focus-visible {
+  outline-offset: -3px;
+}
+
+::selection {
+  background: var(--blue);
+  color: #fff;
 }
 
 /* A result value: numbers big on one line; word results ("Not Palpable")
@@ -160,7 +194,9 @@ a.row {
   text-align: right;
 }
 
+/* Words are read, not compared: the text face, not the number face */
 .result-value.words {
+  font-family: var(--font-text), sans-serif;
   font-size: 16px;
   line-height: 1.35;
   white-space: normal;
