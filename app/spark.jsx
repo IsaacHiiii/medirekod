@@ -11,7 +11,7 @@ export default function Spark({ readings }) {
     .filter((p) => p.v != null && !isNaN(p.t));
   // 1 or 2 points make a stub, not a trend: the words say enough
   if (pts.length < 3) return null;
-  const W = 44, H = 20, pad = 3;
+  const W = 48, H = 24, pad = 3;
   const [t0, t1] = [pts[0].t, pts[pts.length - 1].t];
   const lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
   const x = (t) => (t1 === t0 ? W / 2 : pad + ((t - t0) / (t1 - t0)) * (W - 2 * pad));

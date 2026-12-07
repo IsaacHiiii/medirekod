@@ -167,6 +167,39 @@ a.row {
   max-width: 60%;
 }
 
+/* My tests row: name | graph lane | value | chevron */
+.test-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 72px;
+}
+.test-row-name {
+  flex: 1;
+  min-width: 0;
+}
+.test-row-graph {
+  flex: none;
+  width: 48px;
+  margin-right: 4px;
+  display: flex;
+}
+.test-row-value {
+  flex: none;
+  min-width: 64px;
+}
+.test-row-value.words {
+  max-width: 132px;
+}
+/* No graph (1-2 results, or words): no empty lane */
+.test-row-graph:empty {
+  display: none;
+}
+.test-row-chevron {
+  flex: none;
+  color: var(--muted);
+}
+
 .row:last-child {
   border-bottom: none;
 }
