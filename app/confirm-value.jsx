@@ -33,7 +33,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
           disabled={busy}
           onClick={() => submit("blank")}
         >
-          I checked — the paper shows no value
+          The paper shows no value
         </button>
         <button
           className="secondary-button"

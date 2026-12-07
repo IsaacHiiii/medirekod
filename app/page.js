@@ -167,18 +167,16 @@ export default async function MyIdPage() {
           </div>
 
           <p className="footer-note">
-            Anything not filled in shows as &quot;Not recorded&quot;, so a doctor never
-            mistakes a blank for &quot;none&quot;. This app keeps your reports in one
-            place. It doesn&apos;t give medical advice.
+            &quot;Not recorded&quot; means it hasn&apos;t been filled in yet. This app
+            keeps your reports in one place. It doesn&apos;t give medical advice.
           </p>
         </>
       ) : (
         <>
           <div className="box">
             <p>
-              Your Medical ID is a one-page summary: allergies, medicines,
-              conditions, and more. Fill it in once — the Show doctor screen
-              uses it.
+              Write down your allergies, medicines and health conditions once.
+              The Show doctor screen shows them to your doctor.
             </p>
             {years && (
               <p className="small" style={{ marginTop: 8 }}>

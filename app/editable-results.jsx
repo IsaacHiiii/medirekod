@@ -35,7 +35,6 @@ export default function EditableResults({ id, pageCount, sections }) {
             minHeight: 44,
             minWidth: 44,
             padding: "0 14px",
-            boxShadow: "0 1px 2px rgba(0,0,0,0.08)",
           }}
         >
           ✎ {editMode ? "Editing" : "Edit"}
@@ -139,7 +138,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
           </span>
         ) : unsure ? (
           <span style={{ color: "var(--orange)", fontWeight: 700 }}>
-            {" "}· the AI wasn&apos;t sure — check the page
+            {" "}· the AI wasn&apos;t sure, check the page
           </span>
         ) : null}
       </div>

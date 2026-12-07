@@ -31,15 +31,15 @@ export default async function MyReportsPage() {
     if (r.unsureCount > 0) {
       checks.push({
         id: r.id,
-        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} the AI wasn't sure it read right`,
+        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} to check against the paper`,
         date: r.date,
       });
     }
     if (!r.date) {
-      checks.push({ id: r.id, label: "no date was read — check the page and re-add if needed", date: null });
+      checks.push({ id: r.id, label: "no date found on the pages", date: null });
     }
     if (!r.provider) {
-      checks.push({ id: r.id, label: "no lab or clinic name was read", date: r.date });
+      checks.push({ id: r.id, label: "no lab or clinic name found", date: r.date });
     }
     if (r.count === 0 && (r.others?.length || 0) === 0 && (r.key_lines?.length || 0) === 0) {
       checks.push({ id: r.id, label: "nothing was read from its pages", date: r.date });
@@ -76,7 +76,7 @@ export default async function MyReportsPage() {
           className="box"
           style={{ marginTop: 24, borderColor: "var(--orange)" }}
         >
-          <strong>Check these — {checks.length} thing{checks.length === 1 ? "" : "s"} to look over</strong>
+          <strong>Check these ({checks.length})</strong>
           {checks.map((c, i) => (
             <Link
               key={i}
@@ -88,8 +88,7 @@ export default async function MyReportsPage() {
             </Link>
           ))}
           <p className="small" style={{ marginTop: 8 }}>
-            Tap any line to see that report. These aren&apos;t errors — they&apos;re
-            the places where the reading deserves your eyes.
+            Tap a line to open that report.
           </p>
         </div>
       )}

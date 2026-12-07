@@ -19,7 +19,7 @@ export default function PinButton({ test, pinned }) {
 
   return (
     <button className="secondary-button" onClick={toggle} disabled={busy}>
-      {isPinned ? "✓ On Show doctor — tap to remove" : "Add to Show doctor"}
+      {isPinned ? "✓ On Show doctor. Tap to remove" : "Add to Show doctor"}
     </button>
   );
 }

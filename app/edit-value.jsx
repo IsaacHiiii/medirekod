@@ -82,7 +82,7 @@ export default function EditValue({ reportId, r }) {
         />
       </label>
       <label className="small" style={{ display: "grid", gap: 4 }}>
-        Flag (H, L or * — leave empty if none)
+        Flag: H, L or *, or leave empty
         <input
           className="mono"
           style={{ fontSize: 16, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--paper)", width: 80 }}
@@ -108,8 +108,7 @@ export default function EditValue({ reportId, r }) {
         </button>
       </div>
       <p className="small" style={{ color: "var(--muted)" }}>
-        Only change what the paper says — the AI&apos;s original reading stays
-        recorded underneath.
+        Type what the paper says. The AI&apos;s first reading is kept too.
       </p>
     </div>
   );

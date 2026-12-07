@@ -193,7 +193,8 @@ export default async function TestPage({ params }) {
 
       <p className="footer-note">
         Copied from your reports as printed. Ask your doctor what the results
-        mean.
+        mean. This app keeps your reports in one place. It doesn&apos;t give
+        medical advice.
       </p>
       <TabBar active="tests" />
     </div>

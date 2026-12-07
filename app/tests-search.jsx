@@ -25,7 +25,7 @@ export default function TestsSearch({ children, tests }) {
         type="search"
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search tests — weight, BMI, haemoglobin…"
+        placeholder="Search, like weight or haemoglobin"
         aria-label="Search tests"
         style={{
           width: "100%",

@@ -71,7 +71,7 @@ export default async function ReportPage({ params }) {
       <div className="page">
         <h1>Report not found</h1>
         <p style={{ marginTop: 12 }}>
-          <Link href="/">Back to saved reports</Link>
+          <Link href="/reports">← My reports</Link>
         </p>
       </div>
     );
@@ -83,7 +83,7 @@ export default async function ReportPage({ params }) {
   return (
     <div className="page">
       <div className="top-bar">
-        <BackLink href="/">← Back</BackLink>
+        <BackLink href="/reports">← My reports</BackLink>
       </div>
 
       <h1>{info.title || info.type || "Report"}</h1>

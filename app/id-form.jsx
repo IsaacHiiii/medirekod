@@ -142,7 +142,7 @@ export default function IdForm({ initial, suggestions, children }) {
             (suggestions?.age
               ? `Your reports print age ${suggestions.age.value}${suggestions.age.reports > 1 ? ` on ${suggestions.age.reports} reports` : ""}. Enter date of birth so the app can always work out the age.`
               : null) ||
-            "Type the date as day, then month, then year — like on your reports."
+            "Day, then month, then year, as on your reports."
           }
         />
         <SelectField

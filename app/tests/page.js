@@ -126,7 +126,8 @@ export default async function MyTestsPage() {
 
       <p className="footer-note">
         Orange means that result was outside the range printed on its report.
-        This app doesn&apos;t give medical advice.
+        This app keeps your reports in one place. It doesn&apos;t give medical
+        advice.
       </p>
       <TabBar active="tests" />
     </div>

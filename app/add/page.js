@@ -509,12 +509,6 @@ export default function AddReport() {
           <div className="mono" style={{ fontSize: 22, fontWeight: 700 }}>
             {convertingLabel}
           </div>
-          <div
-            className="progress-track"
-            style={{ marginTop: 12, height: 10 }}
-          >
-            <div className="progress-sheen" />
-          </div>
           <p className="small" style={{ marginTop: 10 }}>
             A big PDF can take a little while. Please keep this screen open.
           </p>
@@ -558,11 +552,9 @@ export default function AddReport() {
                 transition: "width 400ms cubic-bezier(0.23, 1, 0.32, 1)",
               }}
             />
-            <div className="progress-sheen" />
           </div>
           <p className="small" style={{ marginTop: 10 }}>
-            About a minute a page. Keep the pages in order — the app splits the
-            pile into reports by the dates printed on them.
+            About a minute a page. Please keep this screen open.
           </p>
         </div>
 
@@ -575,7 +567,7 @@ export default function AddReport() {
             />
             <FactRow label="From" value={facts.provider} />
             <FactRow
-              label="Found in this pile"
+              label="Found so far"
               value={
                 facts.reportsFound > 0
                   ? `${facts.reportsFound} report${facts.reportsFound === 1 ? "" : "s"}, ${facts.results} result${facts.results === 1 ? "" : "s"}`
@@ -597,14 +589,12 @@ export default function AddReport() {
           <p className="small">Still looking…</p>
         )}
 
-        <WaitingFact done={progress.done} total={progress.total} />
-
         {stale && (
           <div className="box" style={{ marginTop: 16 }}>
             <strong>Your reports were saved.</strong>
             <p className="small" style={{ marginTop: 4 }}>
               This screen didn&apos;t move on by itself.{" "}
-              <a href="/">Go to My reports →</a>
+              <a href="/reports">Go to My reports →</a>
             </p>
           </div>
         )}
@@ -635,8 +625,7 @@ export default function AddReport() {
         {hasRest ? (
           <p className="small" style={{ marginTop: 4 }}>
             After you answer, reading continues from page{" "}
-            {pauseState.context.resumeIndex + 1} of {pauseState.context.pages.length}{" "}
-            — you don&apos;t need to re-add anything.
+            {pauseState.context.resumeIndex + 1} of {pauseState.context.pages.length}.
           </p>
         ) : (
           <p className="small" style={{ marginTop: 4 }}>
@@ -678,8 +667,8 @@ export default function AddReport() {
                     ? ` (the pages around ${formatDate(partialError.lastRead.date)}${partialError.lastRead.provider ? `, ${partialError.lastRead.provider}` : ""})`
                     : ""}
                   . Everything up to there is saved. Add the pages after{" "}
-                  {partialError.lastRead.page} again — pages already saved will
-                  just be declined as duplicates.
+                  {partialError.lastRead.page} again. If any are already saved,
+                  the app will ask before saving them twice.
                 </p>
               )}
             </div>
@@ -779,7 +768,7 @@ export default function AddReport() {
       <h1>Add a report</h1>
       <p style={{ marginTop: 16 }}>
         Blood tests, check-ups, X-rays, scans, letters from specialists,
-        hospital discharge papers. Any of them.
+        hospital discharge papers.
       </p>
       <p style={{ marginTop: 8 }}>
         You won&apos;t need to type. The app reads the pages for you.
@@ -856,47 +845,6 @@ function FactRow({ label, value }) {
           Still looking…
         </div>
       )}
-    </div>
-  );
-}
-
-// Short plain lines to read while waiting. One per page, rotating; tapping
-// shows the next. Health facts stay neutral trivia: no advice, ever.
-const WAITING_FACTS = [
-  "Every number the app finds stays one tap away from the page it came from.",
-  "Reports from different years become separate entries in My reports.",
-  "The app copies values exactly as printed — it never rounds or interprets.",
-  "Doctors ask for trends first: one number matters less than how it moved.",
-  "A decade of check-ups in one place fits in a pocket, not a folder.",
-  "Blurry page? The app will ask you to check that number yourself.",
-  "Old reports and new ones join the same graph when the test is the same.",
-  "This app never says what results mean — that's your doctor's job.",
-  "Your heart beats about 100,000 times a day — roughly 2.5 billion beats in a lifetime.",
-  "An adult has about 5 litres of blood, and it travels 19,000 km a day through the body.",
-  "Red blood cells last about 4 months, so your blood is rebuilt many times a year.",
-  "Your body has about 600 muscles and 206 bones — babies are born with around 270.",
-  "The liver is the only human organ that can regrow most of itself.",
-  "Fingernails grow about 3.5 cm a year — about twice as fast as toenails.",
-  "Your kidneys filter your whole blood supply about 40 times a day.",
-  "Bones are about 4 times stronger than concrete, gram for gram.",
-];
-
-function WaitingFact({ done, total }) {
-  const [extra, setExtra] = useState(0);
-  const base = Math.max(done - 1, 0);
-  const fact = WAITING_FACTS[(base + extra) % WAITING_FACTS.length];
-  return (
-    <div
-      className="waiting-fact"
-      key={done + extra}
-      role="button"
-      onClick={() => setExtra((n) => n + 1)}
-      aria-label="Show another line"
-    >
-      <span className="small" style={{ fontWeight: 700 }}>
-        While you wait <span style={{ fontWeight: 400 }}>— tap for another</span>
-      </span>
-      <p style={{ marginTop: 2 }}>{fact}</p>
     </div>
   );
 }
@@ -1019,7 +967,7 @@ function NameQuestion({ pauseState, onAnswer }) {
         {nearMiss && (
           <p className="small" style={{ marginTop: 8 }}>
             Check the papers: if both spellings are really printed (labs do
-            spell names differently), it&apos;s the same person — save it.
+            spell names differently), it&apos;s the same person, so save it.
             If one is a misread, don&apos;t save this report; add that page
             again as a clearer photo.
           </p>
@@ -1036,10 +984,10 @@ function NameQuestion({ pauseState, onAnswer }) {
       </div>
       <div style={{ marginTop: 24, display: "grid", gap: 12 }}>
         <button className="primary-button" onClick={() => onAnswer(true)}>
-          This report is his too — save it
+          Same person, save it
         </button>
         <button className="secondary-button" onClick={() => onAnswer(false)}>
-          Don&apos;t save it — I&apos;ll check the pages
+          Don&apos;t save it. I&apos;ll check the pages
         </button>
       </div>
     </>
@@ -1078,7 +1026,7 @@ function DuplicateQuestion({ pauseState, onAnswer }) {
 function friendlyError(message) {
   const m = String(message || "");
   if (m.includes("expected JSON shape")) {
-    return "One page came back unreadable from the AI. This happens on blurred or very dense pages.";
+    return "The app couldn't read one page. This happens with blurred or very crowded pages.";
   }
   if (m.includes("stopped responding") || m.includes("timeout")) {
     return "The connection took too long on one page.";
