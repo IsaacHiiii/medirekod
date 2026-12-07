@@ -116,7 +116,9 @@ export default async function TestPage({ params }) {
       </div>
 
       <h2 style={{ marginTop: 24 }}>
-        {readings[0].reportDate?.slice(0, 4)} to {latestYear}
+        {readings[0].reportDate?.slice(0, 4) === latestYear
+          ? latestYear
+          : `${readings[0].reportDate?.slice(0, 4)} to ${latestYear}`}
       </h2>
       {textOnly ? (
         <p className="small">

@@ -20,7 +20,7 @@ Rules:
 2. Never guess. If a value, unit or range is hard to read, still give your best reading but set "confident": false.
 3. Flags: copy "H", "L" or "*" as printed. If nothing is printed, flag is null. Never decide yourself whether a value is high or low.
 4. Ranges: copy the full text into "range_as_printed". Fill "range_low" and "range_high" only when it is a plain range like "140-200" or "< 41" (low null, high 41). For graded ranges ("< 200 desirable, 200-239 borderline high") leave both null.
-5. Text results ("Negative", "Non-Reactive", "neg") go in "value_as_printed" with "number": null.
+5. Text results ("Negative", "Non-Reactive", "neg") go in "value_as_printed" with "number": null. A test name printed with its result space left blank was not done: leave it out of "results".
 6. Blood pressure printed as "121/72" becomes two results: "BP systolic" 121 and "BP diastolic" 72, both with value_as_printed "121/72".
 7. Read height, weight, BMI, body fat, waist, blood pressure and pulse as results too.
 8. Ignore generic reference tables (BP categories, BMI cut-offs, risk-score sheets), doctor's explanation paragraphs and recommendations, handwriting and highlighter marks.
