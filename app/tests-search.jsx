@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import TestRow from "./test-row";
 
 // Search over the test list: name, printed name, or body area. Empty query:
 // the normal grouped list (children) shows below the search box. Typing:
@@ -43,56 +43,15 @@ export default function TestsSearch({ children, tests }) {
         <>
           <p className="small" style={{ marginTop: 8 }}>
             {matches.length} match{matches.length === 1 ? "" : "es"}
-            {matches.length === 0 &&
-              ' — try another word, e.g. "cholesterol"'}
+            {matches.length === 0 && '. Try another word, like "cholesterol".'}
           </p>
           <div className="rows" style={{ marginTop: 8 }}>
             {matches.map((t) => (
-              <MatchRow key={t.standard_name} t={t} />
+              <TestRow key={t.standard_name} t={t} showArea />
             ))}
           </div>
         </>
       )}
     </div>
-  );
-}
-
-function MatchRow({ t }) {
-  const latest = t.readings[t.readings.length - 1];
-  const flagged =
-    Boolean(latest.flag) ||
-    (latest.number != null &&
-      ((latest.range_low != null && latest.number < latest.range_low) ||
-        (latest.range_high != null && latest.number > latest.range_high)));
-  return (
-    <Link
-      href={`/tests/${encodeURIComponent(t.standard_name)}`}
-      className="row"
-      style={{ display: "block" }}
-    >
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          gap: 8,
-          alignItems: "baseline",
-        }}
-      >
-        <span style={{ fontWeight: 700 }}>{t.standard_name}</span>
-        <span
-          className={`result-value${latest.number == null ? " words" : ""}`}
-          style={{ color: flagged ? "var(--orange)" : "var(--ink)" }}
-        >
-          {latest.value_as_printed}
-          {latest.flag ? ` ${latest.flag}` : ""}
-        </span>
-      </div>
-      <div className="small">
-        {t.body_area}
-        {t.readings.length > 0 &&
-          ` · ${t.readings.length} result${t.readings.length === 1 ? "" : "s"}`}
-        {latest.unit_as_printed && ` · ${latest.unit_as_printed}`}
-      </div>
-    </Link>
   );
 }
