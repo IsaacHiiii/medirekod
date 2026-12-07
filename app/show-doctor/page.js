@@ -4,6 +4,7 @@ import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
 import { allResults, groupByTest, isOutOfRange } from "@/lib/results";
 import SmallTrend from "../small-trend";
+import { formatDate } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -141,7 +142,7 @@ export default async function ShowDoctorPage() {
 
       {latest.length > 0 && (
         <>
-          <h2>Latest results, {latestReport.reportDate}</h2>
+          <h2>Latest results, {formatDate(latestReport.reportDate)}</h2>
           <p className="small" style={{ marginTop: -4 }}>{latestReport.reportProvider}</p>
           <div className="rows">
             {latest.map((r) => (

@@ -14,7 +14,7 @@ export default function SmallTrend({ readings }) {
       year: r.reportDate?.slice(0, 4),
       value: plotNumber(r, unit),
       out:
-        r.flag != null ||
+        Boolean(r.flag) ||
         (r.number != null &&
           ((r.range_low != null && r.number < r.range_low) ||
             (r.range_high != null && r.number > r.range_high))),
@@ -34,10 +34,11 @@ export default function SmallTrend({ readings }) {
           />
           <YAxis hide domain={["dataMin - 1", "dataMax + 1"]} />
           <Line
-            type="monotone"
+            type="linear"
             dataKey="value"
             stroke="var(--ink)"
             strokeWidth={2}
+            isAnimationActive={false}
             dot={(props) => {
               const { cx, cy, payload } = props;
               return (

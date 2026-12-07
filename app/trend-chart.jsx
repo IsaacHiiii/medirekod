@@ -10,7 +10,7 @@ import {
   ReferenceArea,
   ReferenceLine,
 } from "recharts";
-import { majorityUnit, plotNumber } from "@/lib/units";
+import { majorityUnit, plotNumber, formatDate } from "@/lib/units";
 
 // Trend graph: ink line with dots, orange dot for out-of-range results,
 // a shaded band only when every report printed the same plain range, and a
@@ -24,11 +24,11 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
     .map((r) => ({
       // Numeric timestamp: the time axis needs numbers, not date strings
       date: new Date((r.reportDate || "") + "T00:00:00").getTime(),
-      year: r.reportDate?.slice(0, 4),
+      reportDate: r.reportDate,
       value: plotNumber(r, unit),
       printed: r.value_as_printed,
       printedUnit: r.unit_as_printed || "",
-      out: r.flag != null || outByRange(r),
+      out: Boolean(r.flag) || outByRange(r), // same rule as isOutOfRange in lib/results.js
     }))
     .filter((d) => d.value != null && !isNaN(d.date));
 
@@ -78,7 +78,18 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   ];
 
   return (
-    <div style={{ width: "100%", height: 220 }}>
+    <figure
+      aria-label={`Graph of ${data.length} result${data.length === 1 ? "" : "s"} from ${firstYear} to ${lastYear}${unit ? `, in ${unit}` : ""}. Every result is listed below the graph.`}
+    >
+      {unit && (
+        <figcaption className="small mono" style={{ marginBottom: 4 }}>
+          {unit}
+        </figcaption>
+      )}
+      <p className="small" style={{ marginBottom: 4 }}>
+        Tap a dot to see that result.
+      </p>
+      <div style={{ width: "100%", height: 220 }}>
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
           {sameRange && rangeLow != null && rangeHigh != null && (
@@ -119,29 +130,67 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             width={70}
             tickFormatter={(v) => (Math.round(v * 100) === 0 ? "0" : String(round(v)))}
           />
-          <Tooltip
-            formatter={(value, name, entry) => [
-              `${entry?.payload?.printed} ${entry?.payload?.printedUnit || ""}`.trim(),
-              "",
-            ]}
-            labelFormatter={(t) => new Date(t).getFullYear()}
-            contentStyle={{
-              background: "var(--sheet)",
-              border: "1px solid var(--border)",
-              borderRadius: 6,
-              fontFamily: "var(--font-mono)",
-            }}
-          />
+          <Tooltip content={<ResultTip />} cursor={false} />
+          {/* Straight lines: a curve would draw values no report printed */}
           <Line
-            type="monotone"
+            type="linear"
             dataKey="value"
             stroke="var(--ink)"
             strokeWidth={2}
-            dot={{ r: 4, fill: "var(--ink)" }}
-            activeDot={{ r: 6 }}
+            isAnimationActive={false}
+            dot={(p) => <Dot key={p.index} {...p} />}
+            activeDot={(p) => <Dot {...p} active />}
           />
         </LineChart>
       </ResponsiveContainer>
+      </div>
+    </figure>
+  );
+}
+
+// Orange and larger when outside its report's printed range (design rule:
+// orange means only that), so size carries the meaning too, not colour alone
+function Dot({ cx, cy, payload, active }) {
+  if (cx == null || cy == null) return null;
+  const r = (payload.out ? 6 : 4) + (active ? 2 : 0);
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={r}
+      fill={payload.out ? "var(--orange)" : "var(--ink)"}
+      stroke="var(--sheet)"
+      strokeWidth={active ? 2 : 0}
+    />
+  );
+}
+
+// What a tap shows: the full date, the value exactly as printed, and the
+// range status in the report's own terms
+function ResultTip({ active, payload }) {
+  const d = active && payload?.[0]?.payload;
+  if (!d) return null;
+  return (
+    <div
+      style={{
+        background: "var(--sheet)",
+        border: "1px solid var(--border)",
+        borderRadius: 6,
+        padding: "8px 12px",
+      }}
+    >
+      <div className="small">{formatDate(d.reportDate)}</div>
+      <div
+        className="mono"
+        style={{ fontSize: 20, fontWeight: 700, color: d.out ? "var(--orange)" : "var(--ink)" }}
+      >
+        {d.printed} <span style={{ fontSize: 15, color: "var(--muted)" }}>{d.printedUnit}</span>
+      </div>
+      {d.out && (
+        <div className="small" style={{ color: "var(--orange)", fontWeight: 700 }}>
+          Outside the lab&apos;s range
+        </div>
+      )}
     </div>
   );
 }
