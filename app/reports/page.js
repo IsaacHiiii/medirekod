@@ -32,7 +32,7 @@ export default async function MyReportsPage() {
     if (r.unsureCount > 0) {
       checks.push({
         id: r.id,
-        label: `${r.unsureCount} value${r.unsureCount === 1 ? "" : "s"} to check against the paper`,
+        label: `${r.unsureCount} result${r.unsureCount === 1 ? "" : "s"} to check against the paper`,
         date: r.date,
       });
     }
@@ -69,7 +69,7 @@ export default async function MyReportsPage() {
       </div>
 
       {checks.length > 0 && (
-        <div className="strong-box" style={{ marginTop: 24 }}>
+        <div className="strong-box" style={{ marginTop: 24, background: "var(--band)", borderLeftWidth: 8 }}>
           <strong>Check these ({checks.length})</strong>
           {checks.map((c, i) => (
             <Link
@@ -96,7 +96,11 @@ export default async function MyReportsPage() {
                 key={r.id}
                 href={`/report/${r.id}`}
                 className="row"
-                style={{ display: "block" }}
+                style={
+                  r.unsureCount
+                    ? { display: "block", background: "var(--band)", borderLeft: "6px solid var(--ink)" }
+                    : { display: "block" }
+                }
               >
                 <strong style={{ fontSize: 18 }}>{reportName(r)}</strong>
                 <div className="small">
@@ -111,6 +115,11 @@ export default async function MyReportsPage() {
                 <div className="small">
                   {describeSaved(r)}
                 </div>
+                {r.unsureCount > 0 && (
+                  <div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>
+                    {r.unsureCount} result{r.unsureCount === 1 ? "" : "s"} to check →
+                  </div>
+                )}
               </Link>
             ))}
           </div>
