@@ -19,7 +19,7 @@ export default function EditableResults({ id, pageCount, sections }) {
     <>
       <div
         style={{
-          position: "fixed",
+          position: "absolute", // beside the Back link; scrolls away so it never covers the page viewer
           top: 20,
           right: 24,
           zIndex: 20,
