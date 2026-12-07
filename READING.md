@@ -84,6 +84,7 @@ Standard names by body area:
 - Infection screening: VDRL, Hepatitis B surface antigen, Hepatitis B surface antibody, Anti-HAV, Total, Anti-HAV IgG, HIV, Rheumatoid factor
 - Eyes: Visual acuity, Near vision, Colour vision, and other eye examination items by their printed name
 - Doctor's examination: Heart sounds, Breath sounds, General appearance, Liver, Spleen, Kidneys, Pallor, and other examination findings by their printed name
+- Heart: 10-year heart disease risk (a printed estimate of the risk of coronary heart disease, value as printed, e.g. "1 %")
 Name matches: "Fasting Blood Sugar" and "Fasting Blood Glucose" → Fasting glucose; "SGPT (ALT)", "ALT / SGPT" → ALT; "SGOT" → AST; "WBC", "White Blood Cell" → White blood cells (in a blood count, not a urine test); "Bilirubin, Total", "Total Bilirubin" → Bilirubin; "Mean Cell Hb Conc" → MCHC; "Polymorphs", "Neutrophil" → Neutrophils; "A/G Ratio", "Alb/ Glo Ratio" → Albumin/globulin ratio; "Carcino-embryonic Ag" → CEA; "HBsAg", "HBs Antigen" → Hepatitis B surface antigen; "Anti HBs", "HBs Antibody" → Hepatitis B surface antibody; "S.G.", "Sp.gr." → Urine specific gravity; "Respiratory Rate", "Resp rate", "RR" (only when near pulse/BP/height/weight rows) → Respiratory rate — never merge it into Pulse: pulse is heart beats, respiratory rate is breaths.
 ```
 

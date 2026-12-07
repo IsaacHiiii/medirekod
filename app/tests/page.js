@@ -10,6 +10,7 @@ const AREA_ORDER = [
   "Body measurements",
   "Sugar",
   "Cholesterol",
+  "Heart",
   "Liver",
   "Kidney",
   "Bone",
