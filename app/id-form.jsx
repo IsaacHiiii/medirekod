@@ -133,9 +133,8 @@ export default function IdForm({ initial, suggestions, children }) {
           suggestion={suggestions?.name}
           onApplySuggestion={(v) => set("name", v)}
         />
-        <Field
+        <DateField
           label="Date of birth (DD/MM/YYYY)"
-          type="date"
           value={profile.dob}
           onChange={(v) => set("dob", v)}
           hint={
@@ -294,6 +293,64 @@ function Field({ label, value, onChange, type = "text", mono = false, suggestion
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />
+    </div>
+  );
+}
+
+// The browser's own date box shows the phone's region format (12/23/2026 on
+// a US-set phone). Malaysia writes day first, so this is a typed DD/MM/YYYY
+// box; the saved value stays YYYY-MM-DD.
+function toIsoDate(text) {
+  const m = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!m) return null;
+  const iso = `${m[3]}-${m[2]}-${m[1]}`;
+  const d = new Date(iso + "T00:00:00Z");
+  if (isNaN(d) || d.toISOString().slice(0, 10) !== iso) return null; // 31/02 etc.
+  if (iso > new Date().toISOString().slice(0, 10) || m[3] < "1900") return null;
+  return iso;
+}
+
+function DateField({ label, value, onChange, hint }) {
+  const [text, setText] = useState(value ? value.split("-").reverse().join("/") : "");
+  const bad = text !== "" && !toIsoDate(text);
+  function type(raw) {
+    // Digits only, slashes added as you type: 05031975 -> 05/03/1975
+    const d = raw.replace(/\D/g, "").slice(0, 8);
+    const t = [d.slice(0, 2), d.slice(2, 4), d.slice(4)].filter(Boolean).join("/");
+    setText(t);
+    onChange(toIsoDate(t) || "");
+  }
+  return (
+    <div className="row">
+      <label htmlFor="dob" className="small">{label}</label>
+      {hint && <div className="small" style={{ marginTop: 2 }}>{hint}</div>}
+      <input
+        id="dob"
+        type="text"
+        inputMode="numeric"
+        autoComplete="bday"
+        placeholder="DD/MM/YYYY"
+        className="mono"
+        aria-invalid={bad}
+        aria-describedby={bad ? "dob-error" : undefined}
+        style={{
+          width: "100%",
+          fontSize: 18,
+          padding: "8px 10px",
+          marginTop: 4,
+          border: bad ? "2px solid var(--ink)" : "1px solid var(--border)",
+          borderRadius: 6,
+          background: "var(--paper)",
+          color: "var(--ink)",
+        }}
+        value={text}
+        onChange={(e) => type(e.target.value)}
+      />
+      {bad && (
+        <div id="dob-error" className="small" style={{ color: "var(--ink)", fontWeight: 700, marginTop: 4 }}>
+          Type the whole date, day first, like 05/03/1975.
+        </div>
+      )}
     </div>
   );
 }
