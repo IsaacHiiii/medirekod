@@ -32,7 +32,8 @@ export async function POST(request) {
       result.number = typedNumber(value);
     }
     if (unit != null) result.unit_as_printed = String(unit).trim() || null;
-    if (flag != null) result.flag = ["H", "L", "*"].includes(String(flag).trim().toUpperCase()) ? String(flag).trim().toUpperCase() : null;
+    // The flag as the person typed it from the paper ("H", "High", "Normal"…)
+    if (flag != null) result.flag = String(flag).trim().slice(0, 20) || null;
 
     result.confident = true;
     result.corrected_by_person = true;

@@ -1,7 +1,7 @@
 "use client";
 
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
-import { majorityUnit, plotNumber } from "@/lib/units";
+import { majorityUnit, plotNumber, outFlag } from "@/lib/units";
 
 // Small trend graph for Show doctor: ink line, orange dot when that result
 // was outside its report's printed range. One unit per line: exact
@@ -14,7 +14,7 @@ export default function SmallTrend({ readings }) {
       year: r.reportDate?.slice(0, 4),
       value: plotNumber(r, unit),
       out:
-        Boolean(r.flag) ||
+        outFlag(r.flag) ||
         (r.number != null &&
           ((r.range_low != null && r.number < r.range_low) ||
             (r.range_high != null && r.number > r.range_high))),

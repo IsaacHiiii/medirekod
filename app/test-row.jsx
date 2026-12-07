@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { displayValue, unitText } from "@/lib/units";
+import { displayValue, unitText, outFlag } from "@/lib/units";
 
 // One row on My tests: name, how many results since which year, the last
 // value with its unit under it, and ›. Shared by the list and the search.
@@ -28,7 +28,7 @@ export default function TestRow({ t, showArea = false }) {
         style={{ color: isOut(latest) ? "var(--orange)" : "var(--ink)" }}
       >
         {displayValue(latest)}
-        {latest.flag ? ` ${latest.flag}` : ""}
+        {outFlag(latest.flag) ? ` ${latest.flag}` : ""}
         {latest.number != null && unitText(latest) && (
           <div className="small" style={{ fontWeight: 400 }}>
             {unitText(latest)}
@@ -45,7 +45,7 @@ export default function TestRow({ t, showArea = false }) {
 // Same rule as isOutOfRange in lib/results.js (that file reads from disk,
 // so it can't be imported into the search box, which runs in the browser)
 function isOut(r) {
-  if (r.flag) return true;
+  if (outFlag(r.flag)) return true;
   if (r.number == null) return false;
   if (r.range_low != null && r.number < r.range_low) return true;
   if (r.range_high != null && r.number > r.range_high) return true;

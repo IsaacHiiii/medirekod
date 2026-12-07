@@ -10,7 +10,7 @@ import {
   ReferenceArea,
   ReferenceLine,
 } from "recharts";
-import { majorityUnit, plotNumber, formatDate } from "@/lib/units";
+import { majorityUnit, plotNumber, formatDate, outFlag } from "@/lib/units";
 
 // Trend graph: ink line with dots, orange dot for out-of-range results,
 // a shaded band only when every report printed the same plain range, and a
@@ -28,7 +28,7 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
       value: plotNumber(r, unit),
       printed: r.value_as_printed,
       printedUnit: r.unit_as_printed || "",
-      out: Boolean(r.flag) || outByRange(r), // same rule as isOutOfRange in lib/results.js
+      out: outFlag(r.flag) || outByRange(r), // same rule as isOutOfRange in lib/results.js
     }))
     .filter((d) => d.value != null && !isNaN(d.date));
 
