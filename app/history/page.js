@@ -50,8 +50,6 @@ export default async function HistoryPage() {
     .sort((a, b) => a.sort[0] - b.sort[0] || a.sort[1] - b.sort[1] || a.sort[2] - b.sort[2])
     .map(({ sort, ...row }) => row);
 
-  const latestOut = rows.filter((r) => r.cells[0]?.out).map((r) => r.name);
-
   return (
     <div className="page history-page">
       <div className="top-bar">
@@ -64,21 +62,11 @@ export default async function HistoryPage() {
         </p>
       ) : (
         <>
-          <p className="small" style={{ marginTop: 4 }}>
-            Your common tests across your last {dates.length} checkups, newest first. Tap a graph to see it bigger. Slide the table sideways for older checkups, or turn your phone.
+          <p className="history-meta">
+            {dates.length} checkups · {formatDate(dates[dates.length - 1]).replace(/^\d+ /, "")} to{" "}
+            {formatDate(dates[0]).replace(/^\d+ /, "")}
           </p>
-          <div className="box history-aware">
-            <p style={{ fontWeight: 700 }}>Latest checkup, {formatDate(dates[0])}</p>
-            {latestOut.length > 0 ? (
-              <p style={{ marginTop: 4 }}>
-                Outside the range printed on the report:{" "}
-                <span style={{ color: "var(--orange)", fontWeight: 700 }}>{latestOut.join(", ")}</span>
-              </p>
-            ) : (
-              <p style={{ marginTop: 4 }}>No result outside the range printed on the report.</p>
-            )}
-          </div>
-          <HistoryTable dates={dates} rows={rows} />
+          <HistoryTable dates={dates} rows={rows} latest={formatDate(dates[0])} />
         </>
       )}
       <p className="footer-note">

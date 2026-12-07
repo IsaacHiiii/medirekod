@@ -112,21 +112,27 @@ function RangeCell({ text }) {
   if (!text) return <td className="history-range mono">—</td>;
   const lines = rangeLines(text);
   const long = lines.length > 2 || lines.some((l) => l.length > LINE);
+  const shown = (open || !long ? lines : lines.slice(0, 2)).map((line, k) => <span key={k}>{line}</span>);
+  if (!long) return <td className="history-range mono">{shown}</td>;
   return (
-    <td className={`history-range mono${open ? " open" : ""}`}>
-      {(open || !long ? lines : lines.slice(0, 2)).map((line, k) => (
-        <div key={k}>{line}</div>
-      ))}
-      {long && (
-        <button type="button" className="history-more" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {open ? "Less" : "More"}
-        </button>
-      )}
+    <td className="history-range mono">
+      <button
+        type="button"
+        className={`history-range-toggle${open ? " open" : ""}`}
+        aria-expanded={open}
+        aria-label={open ? "Show less of this range" : "Show the whole range"}
+        onClick={() => setOpen((v) => !v)}
+      >
+        {shown}
+        <svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true">
+          <path d="M1.5 1.5 6 6l4.5-4.5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
     </td>
   );
 }
 
-export default function HistoryTable({ dates, rows }) {
+export default function HistoryTable({ dates, rows, latest }) {
   const [open, setOpen] = useState(null); // index of the row shown large
   const [showRange, setShowRange] = useState(false);
   const [showLabels, setShowLabels] = useState(true);
@@ -148,6 +154,22 @@ export default function HistoryTable({ dates, rows }) {
 
   return (
     <>
+      {(() => {
+        const out = rows.map((r, i) => (r.cells[0]?.out ? i : null)).filter((i) => i != null);
+        return out.length ? (
+          <p className="history-flag">
+            Outside the printed range on {latest}:{" "}
+            {out.map((i, k) => (
+              <span key={i} style={{ whiteSpace: "nowrap" }}>
+                <button type="button" onClick={() => setOpen(i)}>{rows[i].name}</button>
+                {k < out.length - 1 && ", "}
+              </span>
+            ))}
+          </p>
+        ) : (
+          <p className="history-flag quiet">Nothing outside the printed range on {latest}.</p>
+        );
+      })()}
       <div className="history-scroll" tabIndex={0} aria-label="Checkup summary table, scrolls sideways">
         <table className="history-table">
           <thead>
