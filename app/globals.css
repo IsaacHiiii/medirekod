@@ -505,17 +505,20 @@ h3 {
 }
 
 /* Tappable rows read as records, not links: ink text */
-a.row {
+a.row,
+details.row {
   color: var(--ink);
   -webkit-tap-highlight-color: transparent;
 }
 /* Pressed (and hovered with a mouse): a soft band tint, square corners
    kept inside the rounded list */
-a.row:active {
+a.row:active,
+details.row > summary:active {
   background: var(--band);
 }
 @media (hover: hover) {
-  a.row:hover {
+  a.row:hover,
+  details.row > summary:hover {
     background: var(--band);
   }
 }
@@ -534,7 +537,8 @@ a.row:active {
   outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
-a.row:focus-visible {
+a.row:focus-visible,
+details.row > summary:focus-visible {
   outline-offset: -3px;
 }
 
@@ -735,4 +739,32 @@ a.row:focus-visible {
 }
 .turn-button:disabled {
   opacity: 0.5;
+}
+
+/* The original report page, opened in place under a result */
+.original-page > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.original-page > summary::-webkit-details-marker {
+  display: none;
+}
+.page-link {
+  display: inline-block;
+  padding: 8px 0;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.original-page[open] .when-closed,
+.original-page:not([open]) .when-open {
+  display: none;
+}
+.original-page img {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--sheet);
 }

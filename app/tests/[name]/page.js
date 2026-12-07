@@ -177,16 +177,13 @@ export default async function TestPage({ params }) {
               <div className="small">{rangeLabel(r.range_as_printed) || "Range not printed"}</div>
             )}
             <RangeBands text={r.range_as_printed} />
-            <div>
-              <a
-                href={`/api/page/${r.reportId}/${r.page}`}
-                target="_blank"
-                rel="noreferrer"
-                className="small"
-              >
-                See the original page ↗
-              </a>
-            </div>
+            <details className="original-page">
+              <summary className="small page-link">
+                <span className="when-closed">See the original page</span>
+                <span className="when-open">Hide the page</span>
+              </summary>
+              <img src={`/api/page/${r.reportId}/${r.page}`} alt="The original report page" loading="lazy" />
+            </details>
           </div>
         ))}
       </div>

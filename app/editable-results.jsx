@@ -160,14 +160,14 @@ function ResultRow({ r, id, pageCount, editMode }) {
       )}
       <RangeBands text={r.range_as_printed} />
       <div style={{ marginTop: 4, display: "flex", gap: 12, alignItems: "center" }}>
-        <a
-          href={`/api/page/${id}/${r.page}`}
-          target="_blank"
-          rel="noreferrer"
-          className="small"
-        >
-          {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
-        </a>
+        {/* Opens in place: a new tab can't be closed back to the app on a phone */}
+        <details className="original-page" style={{ flex: 1 }}>
+          <summary className="small page-link">
+            <span className="when-closed">{pageCount > 1 ? `See page ${r.page}` : "See the original page"}</span>
+            <span className="when-open">Hide the page</span>
+          </summary>
+          <img src={`/api/page/${id}/${r.page}`} alt={`Page ${r.page} of the report`} loading="lazy" />
+        </details>
       </div>
       {editing && editMode && <EditValue reportId={id} r={r} onClose={() => setEditing(false)} />}
       {unsure && <ConfirmValue reportId={id} resultIndex={r.index} value={r.value_as_printed} unit={r.unit_as_printed} />}

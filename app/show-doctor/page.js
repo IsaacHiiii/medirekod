@@ -262,13 +262,15 @@ export default async function ShowDoctorPage() {
 }
 
 // One result: name and value on the first line, unit and printed range under
-// it, so long graded ranges wrap under their own test. Tap: the original page.
+// it, so long graded ranges wrap under their own test. Tap: the original page,
+// opened in place (a new tab can't be closed back to the app on a phone).
 function ResultLine({ r, noRange, year }) {
   const out = isOutOfRange(r);
   const unit = unitText(r) || null;
   const range = noRange ? null : rangeLabel(r.range_as_printed) || "Range not printed";
   return (
-    <a href={`/api/page/${r.reportId}/${r.page}`} target="_blank" rel="noreferrer" className="row" style={{ display: "block" }}>
+    <details className="row original-page" style={{ display: "block" }}>
+      <summary>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
         <span>
           {r.standard_name}
@@ -286,7 +288,9 @@ function ResultLine({ r, noRange, year }) {
         </div>
       )}
       {!noRange && <RangeBands text={r.range_as_printed} />}
-    </a>
+      </summary>
+      <img src={`/api/page/${r.reportId}/${r.page}`} alt={`The report page for ${r.standard_name}`} loading="lazy" />
+    </details>
   );
 }
 
