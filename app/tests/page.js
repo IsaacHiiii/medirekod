@@ -18,6 +18,8 @@ const AREA_ORDER = [
   "Tumour markers",
   "Urine and stool",
   "Infection screening",
+  "Eyes",
+  "Doctor's examination",
 ];
 
 export default async function MyTestsPage() {
