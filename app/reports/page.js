@@ -32,7 +32,7 @@ export default async function MyReportsPage() {
     if (r.unsureCount > 0) {
       checks.push({
         id: r.id,
-        label: `${r.unsureCount} result${r.unsureCount === 1 ? "" : "s"} to check against the paper`,
+        label: `${r.unsureCount} result${r.unsureCount === 1 ? "" : "s"} to check`,
         date: r.date,
       });
     }
@@ -70,20 +70,29 @@ export default async function MyReportsPage() {
 
       {checks.length > 0 && (
         <div className="strong-box" style={{ marginTop: 24 }}>
-          <strong>Check these ({checks.length})</strong>
+          {/* Same blue dot as the My reports tab, so the two read as one signal */}
+          <h2 style={{ fontSize: 22, display: "flex", alignItems: "center", gap: 10, margin: 0, padding: 0, border: "none" }}>
+            <span
+              aria-hidden="true"
+              style={{ width: 12, height: 12, borderRadius: "50%", background: "var(--blue)", flex: "none" }}
+            />
+            Check these ({checks.length})
+          </h2>
+          <p style={{ marginTop: 4 }}>Compare these with the paper report.</p>
           {checks.map((c, i) => (
             <Link
               key={i}
               href={`/report/${c.id}`}
-              style={{ display: "block", marginTop: 8 }}
+              className="secondary-button"
+              style={{ marginTop: 12, justifyContent: "space-between", padding: "8px 16px", textAlign: "left" }}
             >
-              {c.date && <span className="mono small">{c.date.slice(0, 4)} · </span>}
-              {c.label} →
+              <span>
+                {c.date && <span className="mono">{c.date.slice(0, 4)} · </span>}
+                {c.label}
+              </span>
+              <span aria-hidden="true">→</span>
             </Link>
           ))}
-          <p className="small" style={{ marginTop: 8 }}>
-            Tap a line to open that report.
-          </p>
         </div>
       )}
 
