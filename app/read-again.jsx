@@ -29,7 +29,7 @@ export default function ReadAgain({ id, pages }) {
       }
     };
   }, [done == null]);
-  useUnsavedWarning(
+  const reloadSaved = useUnsavedWarning(
     done != null,
     "read-again",
     "This report is still being read again. Leave anyway? It stays as it was."
@@ -73,8 +73,8 @@ export default function ReadAgain({ id, pages }) {
         body: JSON.stringify({ id, jsons }),
       }).then((r) => r.json());
       if (res.error) throw new Error(res.error);
-      setDone(null);
-      window.location.reload();
+      // drops the leave-warning first; a plain reload was blocked by it
+      reloadSaved();
     } catch (err) {
       setDone(null);
       setError(`${err.message} The report was left as it was.`);
