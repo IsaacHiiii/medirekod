@@ -32,7 +32,10 @@ export default function TestRow({ t, showArea = false }) {
             marginTop: 2,
           }}
         >
-          <Spark readings={t.readings} />
+          {/* Same slot on every row, empty when there's no graph */}
+          <span style={{ width: 44, flex: "none", display: "flex" }}>
+            <Spark readings={t.readings} />
+          </span>
           <span>
             {showArea ? `${t.body_area} · ` : ""}
             {n} result{n === 1 ? "" : "s"}

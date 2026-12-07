@@ -170,7 +170,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
         </a>
       </div>
       {editing && editMode && <EditValue reportId={id} r={r} onClose={() => setEditing(false)} />}
-      {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
+      {unsure && <ConfirmValue reportId={id} resultIndex={r.index} value={r.value_as_printed} unit={r.unit_as_printed} />}
     </div>
   );
 }

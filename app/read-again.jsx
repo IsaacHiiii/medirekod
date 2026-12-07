@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useUnsavedWarning from "./use-unsaved-warning";
 
 // Read a saved report's pages again with the newest reading rules. The
@@ -9,6 +9,26 @@ import useUnsavedWarning from "./use-unsaved-warning";
 export default function ReadAgain({ id, pages }) {
   const [done, setDone] = useState(null); // pages read so far, while reading
   const [error, setError] = useState(null);
+  const box = useRef(null);
+  // While reading, the rest of the report can't be tapped: a confirm or a
+  // delete now would be undone or break the new reading. The tab bar stays
+  // (leaving asks first and keeps the report as it was).
+  useEffect(() => {
+    if (done == null) return;
+    const others = [...(box.current?.closest(".page")?.children || [])].filter(
+      (el) => !el.contains(box.current) && el.tagName !== "NAV"
+    );
+    for (const el of others) {
+      el.inert = true;
+      el.style.opacity = "0.45";
+    }
+    return () => {
+      for (const el of others) {
+        el.inert = false;
+        el.style.opacity = "";
+      }
+    };
+  }, [done == null]);
   useUnsavedWarning(
     done != null,
     "read-again",
@@ -62,14 +82,15 @@ export default function ReadAgain({ id, pages }) {
   }
 
   return (
-    <div style={{ marginTop: 24 }}>
+    <div ref={box} style={{ marginTop: 24 }}>
       {done == null ? (
         <button className="secondary-button" onClick={start}>
           Read this report again
         </button>
       ) : (
         <p role="status" className="strong-box" style={{ fontWeight: 700 }}>
-          Reading page {Math.min(done + 1, pages)} of {pages}… About a minute a page. Please keep this screen open.
+          Reading page {Math.min(done + 1, pages)} of {pages}… About a minute a page. Please keep this screen open. The
+          rest of the report can be used again when it&apos;s done.
         </p>
       )}
       {error && (
