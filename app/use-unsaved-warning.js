@@ -8,6 +8,43 @@ const MESSAGE = "You haven't saved this. Leave anyway? What you typed will be lo
 // question covers them all
 const unsaved = new Map();
 
+// Back swipe / back arrow: while something is unsaved, one extra history
+// entry for this same page sits on top, so Back lands here first and asks.
+let guarded = false; // the extra entry is on top
+let reloadOnPop = false; // after a save: drop the extra entry, then reload
+
+function guard() {
+  if (unsaved.size > 0 && !guarded) {
+    window.history.pushState(null, "", window.location.href);
+    guarded = true;
+  }
+}
+
+// Nothing unsaved any more while staying on the page: take the extra entry
+// off again, so the next Back leaves at once
+function unguard() {
+  if (unsaved.size === 0 && guarded) {
+    guarded = false;
+    window.history.back();
+  }
+}
+
+function onPopState() {
+  if (reloadOnPop) {
+    window.location.reload();
+    return;
+  }
+  if (!guarded) return; // our own history.back(), or a normal Back
+  guarded = false; // the person used Back: the extra entry is gone
+  if (unsaved.size === 0) return;
+  if (confirm(MESSAGE)) {
+    unsaved.clear();
+    window.history.back(); // now really leave
+  } else {
+    guard(); // stay, and keep catching Back
+  }
+}
+
 // True when nothing (in `group`, if given) is unsaved, or the person agrees
 // to lose it
 export function confirmLeave(group) {
@@ -15,43 +52,68 @@ export function confirmLeave(group) {
   if (mine.length === 0) return true;
   if (!confirm(MESSAGE)) return false;
   mine.forEach((k) => unsaved.delete(k));
+  // Edit mode off keeps the person on the page: drop the extra Back entry.
+  // (A link tap is navigating away, so leave history alone then.)
+  if (group) unguard();
   return true;
 }
 
-// While `dirty`, ask before leaving: closing or reloading the tab, and
-// tapping any link on the page (Back, tab bar). Returns allowLeave(), to
-// call just before the form's own reload after a successful save.
-// shortcut: the phone's own Back gesture inside the app isn't caught; upgrade
-// with a history guard if people lose edits that way.
-export default function useUnsavedWarning(dirty, group) {
-  const me = useRef({});
-  useEffect(() => {
-    const key = me.current;
-    if (dirty) unsaved.set(key, group);
-    else unsaved.delete(key);
-    return () => unsaved.delete(key);
-  }, [dirty, group]);
-
-  useEffect(() => {
-    const onUnload = (e) => {
-      if (unsaved.size === 0) return;
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    // Capture phase: runs before Next's Link and the Back link handlers
-    const onClick = (e) => {
+// One set of listeners for the whole page, however many forms are open, so
+// each Back or link tap asks at most once
+let listening = false;
+function listenOnce() {
+  if (listening) return;
+  listening = true;
+  window.addEventListener("beforeunload", (e) => {
+    if (unsaved.size === 0) return;
+    e.preventDefault();
+    e.returnValue = "";
+  });
+  window.addEventListener("popstate", onPopState);
+  // Capture phase: runs before Next's Link and the Back link handlers
+  document.addEventListener(
+    "click",
+    (e) => {
       const a = e.target.closest?.("a[href]");
       if (!a || a.target === "_blank" || confirmLeave()) return;
       e.preventDefault();
       e.stopPropagation();
-    };
-    window.addEventListener("beforeunload", onUnload);
-    document.addEventListener("click", onClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onUnload);
-      document.removeEventListener("click", onClick, true);
-    };
-  }, []);
+    },
+    true
+  );
+}
 
-  return () => unsaved.delete(me.current);
+// While `dirty`, ask before leaving: closing or reloading the tab, tapping
+// any link on the page (Back, tab bar), and the phone's Back swipe. Returns
+// reloadSaved(), which the form calls after a successful save in place of
+// window.location.reload().
+export default function useUnsavedWarning(dirty, group) {
+  const me = useRef({});
+  useEffect(() => {
+    const key = me.current;
+    if (dirty) {
+      unsaved.set(key, group);
+      guard();
+    } else {
+      unsaved.delete(key);
+      unguard();
+    }
+    // On unmount (leaving the page, edit mode off) only forget the form:
+    // going back in history here would undo the navigation in progress
+    return () => unsaved.delete(key);
+  }, [dirty, group]);
+
+  useEffect(listenOnce, []);
+
+  return () => {
+    unsaved.delete(me.current);
+    if (guarded) {
+      // Remove the extra entry first, then reload (in onPopState)
+      guarded = false;
+      reloadOnPop = true;
+      window.history.back();
+    } else {
+      window.location.reload();
+    }
+  };
 }

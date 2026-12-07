@@ -9,7 +9,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState("");
   const [busy, setBusy] = useState(false);
-  const allowLeave = useUnsavedWarning(editing && value.trim() !== "");
+  const reloadSaved = useUnsavedWarning(editing && value.trim() !== "");
 
   async function submit(action, val) {
     setBusy(true);
@@ -23,8 +23,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
       alert(res.error);
       return;
     }
-    allowLeave();
-    window.location.reload();
+    reloadSaved();
   }
 
   if (!editing) {

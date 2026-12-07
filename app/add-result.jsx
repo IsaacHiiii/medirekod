@@ -21,7 +21,7 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [typed, setTyped] = useState(false);
-  const allowLeave = useUnsavedWarning(open && typed);
+  const reloadSaved = useUnsavedWarning(open && typed);
 
   async function save(e) {
     e.preventDefault();
@@ -49,8 +49,7 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
       setError(res.error);
       return;
     }
-    allowLeave();
-    window.location.reload();
+    reloadSaved();
   }
 
   if (!open) {

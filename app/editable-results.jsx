@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
-import { tidyName, tidyHeading, rangeLabel, unitText, displayValue } from "@/lib/units";
+import { tidyName, tidyHeading, rangeLabel, unitText, displayValue, withUnit } from "@/lib/units";
 import RangeBands from "./range-bands";
 import { confirmLeave } from "./use-unsaved-warning";
 
@@ -140,7 +140,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
               <span style={{ color: "var(--ink)", fontWeight: 700 }}>
                 {sep}corrected by you (AI read:{" "}
                 <span className="mono">
-                  {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
+                  {withUnit(r.original_value?.value_as_printed, r.original_value?.unit_as_printed)}
                 </span>
                 )
               </span>

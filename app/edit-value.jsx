@@ -2,17 +2,20 @@
 
 import { useState } from "react";
 import useUnsavedWarning from "./use-unsaved-warning";
+import { displayValue, withUnit } from "@/lib/units";
 
 // Edit one result row: value, unit, flag. The AI's original is kept and
 // shown, so the correction is visible and the paper remains the reference.
 // Opened by the row's pencil; onClose shuts it again (Cancel).
 export default function EditValue({ reportId, r, onClose }) {
-  const [value, setValue] = useState(r.value_as_printed ?? "");
+  // The value on its own: "19.8 %" starts as 19.8, the unit has its own box
+  const start = r.value_as_printed == null ? "" : displayValue(r);
+  const [value, setValue] = useState(start);
   const [unit, setUnit] = useState(r.unit_as_printed ?? "");
   const [flag, setFlag] = useState(r.flag ?? "");
   const [busy, setBusy] = useState(false);
-  const allowLeave = useUnsavedWarning(
-    (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? "")),
+  const reloadSaved = useUnsavedWarning(
+    (value !== start || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? "")),
     "edit"
   );
 
@@ -34,8 +37,7 @@ export default function EditValue({ reportId, r, onClose }) {
       alert(res.error);
       return;
     }
-    allowLeave();
-    window.location.reload();
+    reloadSaved();
   }
 
   return (
@@ -47,7 +49,7 @@ export default function EditValue({ reportId, r, onClose }) {
         <p className="small">
           AI originally read:{" "}
           <span className="mono">
-            {r.original_value.value_as_printed} {r.original_value.unit_as_printed}{" "}
+            {withUnit(r.original_value.value_as_printed, r.original_value.unit_as_printed)}{" "}
             {r.original_value.flag}
           </span>
         </p>
