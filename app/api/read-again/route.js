@@ -26,7 +26,11 @@ export async function POST(request) {
       merged.results.filter((r) => !mine.some((m) => same(m, r))),
       history,
       merged.report?.date
-    );
+    ).map((r) => {
+      // a value the person already confirmed, read the same again, stays confirmed
+      const ok = (old.results || []).some((o) => o.verified_by_person && same(o, r) && o.value_as_printed === r.value_as_printed);
+      return ok ? { ...r, verified_by_person: true, confident: true } : r;
+    });
     await saveRawReport(id, {
       ...merged,
       // the date the person may have fixed stays unless the new reading has one
