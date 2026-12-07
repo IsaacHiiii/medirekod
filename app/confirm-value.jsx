@@ -26,14 +26,14 @@ export default function ConfirmValue({ reportId, resultIndex }) {
 
   if (!editing) {
     return (
-      <div style={{ marginTop: 6, display: "flex", gap: 8, flexWrap: "wrap" }}>
+      <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button
-          className="secondary-button"
+          className="primary-button"
           style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
           disabled={busy}
-          onClick={() => submit("blank")}
+          onClick={() => submit("ok")}
         >
-          The paper shows no value
+          Yes, it&apos;s right
         </button>
         <button
           className="secondary-button"
@@ -41,7 +41,15 @@ export default function ConfirmValue({ reportId, resultIndex }) {
           disabled={busy}
           onClick={() => setEditing(true)}
         >
-          The paper says something else
+          No, change it
+        </button>
+        <button
+          className="secondary-button"
+          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          disabled={busy}
+          onClick={() => submit("blank")}
+        >
+          The paper shows no value
         </button>
       </div>
     );

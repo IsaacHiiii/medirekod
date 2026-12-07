@@ -19,7 +19,11 @@ export async function POST(request) {
     const result = report.results[resultIndex];
     if (!result) return Response.json({ error: "No such result" }, { status: 404 });
 
-    if (action === "blank") {
+    if (action === "ok") {
+      // The person compared it with the paper: the value as read is right
+      result.confident = true;
+      result.verified_by_person = true;
+    } else if (action === "blank") {
       // Verified against the paper: no value printed. 'not done', not missing.
       result.value_as_printed = "not done";
       result.number = null;
