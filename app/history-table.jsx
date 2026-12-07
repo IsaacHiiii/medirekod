@@ -149,6 +149,39 @@ export default function HistoryTable({ dates, rows, latest }) {
     if (open == null && d.open) d.close();
   }, [open]);
 
+  const head = useRef(null);
+  const body = useRef(null);
+  // The other strip follows; setting an equal value fires nothing, so no loop
+  const follow = (from, to) => {
+    if (to.current && to.current.scrollLeft !== from.current.scrollLeft) to.current.scrollLeft = from.current.scrollLeft;
+  };
+  const cols = [112, 80, ...dates.map(() => 64), 136];
+  const tableWidth = { width: cols.reduce((a, b) => a + b, 0), minWidth: "100%" };
+  const colgroup = (
+    <colgroup>
+      {cols.map((w, i) => (
+        <col key={i} style={{ width: w }} />
+      ))}
+    </colgroup>
+  );
+  // hidden: the same headings kept in the real table for screen readers
+  const headCells = (hidden) => {
+    const t = (text) => (hidden ? <span className="sr-only">{text}</span> : text);
+    return [
+      <th scope="col" key="t" className="history-name">{t("Test")}</th>,
+      <th scope="col" key="g">{t("Graph")}</th>,
+      ...dates.map((d, i) => {
+        const [dm, yr] = shortDate(d);
+        return (
+          <th scope="col" key={d} className="mono" style={i === 0 ? { color: "var(--ink)" } : null}>
+            {hidden ? t(`${dm} ${yr}`) : <>{dm}<br />{yr}</>}
+          </th>
+        );
+      }),
+      <th scope="col" key="r">{t("Printed range")}</th>,
+    ];
+  };
+
   const go = (step) => setOpen((i) => (i + step + rows.length) % rows.length);
   const row = open != null ? rows[open] : null;
 
@@ -170,53 +203,53 @@ export default function HistoryTable({ dates, rows, latest }) {
           <p className="history-flag quiet">Nothing outside the printed range on {latest}.</p>
         );
       })()}
-      <div className="history-scroll" tabIndex={0} aria-label="Checkup summary table, scrolls sideways">
-        <table className="history-table">
-          <thead>
-            <tr>
-              <th scope="col" className="history-name">Test</th>
-              <th scope="col">Graph</th>
-              {dates.map((d, i) => {
-                const [dm, yr] = shortDate(d);
-                return (
-                  <th scope="col" key={d} className="mono" style={i === 0 ? { color: "var(--ink)" } : null}>
-                    {dm}
-                    <br />
-                    {yr}
+      {/* One vertical scroll (the page). The table only slides sideways; its
+          date row is a separate strip frozen at the top of the screen that
+          follows the table's sideways position. Same column widths in both. */}
+      <div className="history-frame">
+        <div className="history-head" ref={head} aria-hidden="true" onScroll={() => follow(head, body)}>
+          <table className="history-table" style={tableWidth}>
+            {colgroup}
+            <thead>
+              <tr>{headCells(false)}</tr>
+            </thead>
+          </table>
+        </div>
+        <div className="history-scroll" ref={body} onScroll={() => follow(body, head)} tabIndex={0} aria-label="Checkup summary table, slides sideways">
+          <table className="history-table" style={tableWidth}>
+            {colgroup}
+            <thead className="history-sr-head">
+              <tr>{headCells(true)}</tr>
+            </thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={r.name}>
+                  <th scope="row" className="history-name">
+                    {r.name}
+                    {r.unit && <span className="history-unit mono">{r.unit}</span>}
                   </th>
-                );
-              })}
-              <th scope="col">Printed range</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <tr key={r.name}>
-                <th scope="row" className="history-name">
-                  {r.name}
-                  {r.unit && <span className="history-unit mono">{r.unit}</span>}
-                </th>
-                <td>
-                  <button type="button" className="history-spark" onClick={() => setOpen(i)} aria-label={`Bigger graph of ${r.name}`}>
-                    <MiniChart row={r} n={n} />
-                  </button>
-                </td>
-                {r.cells.map((c, j) => (
-                  <td
-                    key={j}
-                    className="mono history-value"
-                    style={{ fontWeight: j === 0 ? 700 : 400, color: c?.out ? "var(--orange)" : c ? "var(--ink)" : "var(--muted)" }}
-                  >
-                    {c ? c.value : "—"}
-                    {c?.other && <span className="history-unit">{c.other}</span>}
-                    {c?.out && <span className="sr-only"> outside the printed range</span>}
+                  <td>
+                    <button type="button" className="history-spark" onClick={() => setOpen(i)} aria-label={`Bigger graph of ${r.name}`}>
+                      <MiniChart row={r} n={n} />
+                    </button>
                   </td>
-                ))}
-                <RangeCell text={r.range} />
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                  {r.cells.map((c, j) => (
+                    <td
+                      key={j}
+                      className="mono history-value"
+                      style={{ fontWeight: j === 0 ? 700 : 400, color: c?.out ? "var(--orange)" : c ? "var(--ink)" : "var(--muted)" }}
+                    >
+                      {c ? c.value : "—"}
+                      {c?.other && <span className="history-unit">{c.other}</span>}
+                      {c?.out && <span className="sr-only"> outside the printed range</span>}
+                    </td>
+                  ))}
+                  <RangeCell text={r.range} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <dialog
