@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { filesToPageImages } from "@/lib/pages";
 import { formatDate } from "@/lib/units";
+import { sameVisit } from "@/lib/merge";
 
 export default function AddReport() {
   const cameraInput = useRef(null);
@@ -147,8 +148,9 @@ export default function AddReport() {
             const isNewDate =
               jsons.length > 1 &&
               pageDate !== null &&
-              pageDate !== groupDate &&
-              groupDate !== null;
+              groupDate !== null &&
+              // a lab prints collected/printed dates a day apart: same report
+              !sameVisit(pageDate, groupDate, "", "");
 
             if (isNewDate) {
               setProgress((p) => ({ ...p, stage: "saving" }));
@@ -409,8 +411,8 @@ export default function AddReport() {
           const isNewDate =
             jsons.length > 1 &&
             pageDate !== null &&
-            pageDate !== groupDateRef.current &&
-            groupDateRef.current !== null;
+            groupDateRef.current !== null &&
+            !sameVisit(pageDate, groupDateRef.current, "", "");
 
           if (isNewDate) {
             setProgress((p) => ({ ...p, stage: "saving" }));
