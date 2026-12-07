@@ -3,6 +3,7 @@ import { allResults, groupByTest } from "@/lib/results";
 import AddResult from "../../add-result";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
+import ReadAgain from "../../read-again";
 import BackLink from "../../back-link";
 import EditableResults from "../../editable-results";
 import DocumentViewer from "../../document-viewer";
@@ -173,6 +174,8 @@ export default async function ReportPage({ params }) {
           </div>
         </>
       )}
+
+      {pageCount > 0 && <ReadAgain id={id} pages={pageCount} />}
 
       <div style={{ marginTop: 24, textAlign: "center" }}>
         <DeleteReport id={id} />

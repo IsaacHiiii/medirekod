@@ -26,6 +26,7 @@ export async function POST(request) {
       result.symbol = null;
       result.confident = true;
       result.verified_by_person = true;
+      result.corrected_by_person = true;
     } else if (action === "value") {
       if (!value || !String(value).trim()) {
         return Response.json({ error: "No value was given" }, { status: 400 });
@@ -34,6 +35,7 @@ export async function POST(request) {
       result.number = typedNumber(value);
       result.confident = true;
       result.verified_by_person = true;
+      result.corrected_by_person = true; // typed by the person: reading again keeps it
     } else {
       return Response.json({ error: "Unknown action" }, { status: 400 });
     }
