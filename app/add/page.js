@@ -656,11 +656,10 @@ export default function AddReport() {
   // reading failed) instead of silently going back to the start
   if (savedList || skipped || partialError) {
     const list = savedList || [];
+    // No back link here: the buttons below are the way on ("See my saved
+    // reports" / "Add another report"), so nothing looks unfinished
     return (
       <div className="page">
-        <div className="top-bar">
-          <a href="/reports">← My reports</a>
-        </div>
         <h1>{list.length ? "✓ Saved" : "Nothing was saved"}</h1>
         {partialError ? (
           <>
