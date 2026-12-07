@@ -47,6 +47,10 @@ export default async function TestPage({ params }) {
   const numeric = readings.filter((r) => r.number != null);
   const textOnly = numeric.length === 0;
 
+  // Weight, height, BP and the like: no report ever printed a range, so
+  // range wording would be noise. Flags (H/L/*) still show when printed.
+  const neverRanged = readings.every((r) => !r.range_as_printed);
+
   // Plain sentence about range history (show-not-judge: facts only)
   const outCount = readings.filter(isOutOfRange).length;
   const inCount = readings.length - outCount;
@@ -99,14 +103,16 @@ export default async function TestPage({ params }) {
           {latest.flag ? <span className="out-of-range"> {latest.flag}</span> : ""}
         </div>
         <span className="small">{latest.reportProvider}</span>
-        <div style={{ marginTop: 6 }}>
-          <span
-            className="small"
-            style={{ color: isOutOfRange(latest) ? "var(--orange)" : "var(--muted)", fontWeight: 700 }}
-          >
-            {isOutOfRange(latest) ? "■ Outside the lab's range" : latest.range_as_printed ? "■ Inside the lab's range" : "■ The lab didn't print a range"}
-          </span>
-        </div>
+        {!(neverRanged && !isOutOfRange(latest)) && (
+          <div style={{ marginTop: 6 }}>
+            <span
+              className="small"
+              style={{ color: isOutOfRange(latest) ? "var(--orange)" : "var(--muted)", fontWeight: 700 }}
+            >
+              {isOutOfRange(latest) ? "■ Outside the lab's range" : latest.range_as_printed ? "■ Inside the lab's range" : "■ The lab didn't print a range"}
+            </span>
+          </div>
+        )}
       </div>
 
       <h2 style={{ marginTop: 24 }}>
@@ -129,7 +135,7 @@ export default async function TestPage({ params }) {
               ? " The shaded band is the range the labs printed."
               : readings.some((r) => r.range_as_printed)
                 ? " The labs printed different ranges over the years, so no band is drawn. Each result below shows the range from its own report."
-                : " Your reports don't print a range for this test."}
+                : ""}
           </p>
           {medicineStarts.length > 0 && (
             <p className="small" style={{ marginTop: 4 }}>
@@ -160,7 +166,7 @@ export default async function TestPage({ params }) {
             </div>
             <div className="small" style={{ marginTop: 2 }}>
               {[
-                r.range_as_printed ? `Range ${r.range_as_printed}` : "Range not printed",
+                r.range_as_printed ? `Range ${r.range_as_printed}` : neverRanged ? null : "Range not printed",
                 r.reportProvider,
               ]
                 .filter(Boolean)
@@ -180,9 +186,11 @@ export default async function TestPage({ params }) {
         ))}
       </div>
 
-      <p className="small" style={{ marginTop: 16, borderLeft: "3px solid var(--ink)", paddingLeft: 10 }}>
-        {sentence}
-      </p>
+      {!(neverRanged && outCount === 0) && (
+        <p className="small" style={{ marginTop: 16, borderLeft: "3px solid var(--ink)", paddingLeft: 10 }}>
+          {sentence}
+        </p>
+      )}
 
       <div style={{ marginTop: 16 }}>
         <PinButton test={test.standard_name} pinned={pins.includes(test.standard_name)} />

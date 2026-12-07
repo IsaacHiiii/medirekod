@@ -1,6 +1,7 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
 import { listReports, loadReport } from "@/lib/store";
+import { formatDate, tidyCase } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -53,21 +54,17 @@ export default async function MyReportsPage() {
     byYear.get(year).push(r);
   }
 
-  const first = reports[reports.length - 1]?.date?.slice(0, 4);
-  const last = reports[0]?.date?.slice(0, 4);
 
   return (
     <div className="page">
       <h1>My reports</h1>
-      <p className="small" style={{ marginTop: 8 }}>
-        {reports.length > 0
-          ? `${reports.length} reports, ${first} to ${last}.`
-          : "Nothing saved yet."}
-      </p>
+      {reports.length === 0 && (
+        <p className="small" style={{ marginTop: 8 }}>Nothing saved yet.</p>
+      )}
 
       <div style={{ marginTop: 16 }}>
         <Link className="primary-button" href="/add">
-          + Add a report
+          Add a report
         </Link>
       </div>
 
@@ -101,12 +98,15 @@ export default async function MyReportsPage() {
                 className="row"
                 style={{ display: "block" }}
               >
-                <strong style={{ fontSize: 18 }}>
-                  <span className="mono">{formatDayMonth(r.date)}</span>{" "}
-                  {r.title || r.type}
-                </strong>
+                <strong style={{ fontSize: 18 }}>{tidyCase(r.title || r.type)}</strong>
                 <div className="small">
-                  {[r.provider, r.doctor].filter(Boolean).join(", ")}
+                  {[
+                    // year is in the heading above
+                    formatDate(r.date)?.replace(/ \d{4}$/, ""),
+                    [r.provider, r.doctor].filter(Boolean).map(tidyCase).join(", "),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </div>
                 <div className="small">
                   {describeSaved(r)}
@@ -126,23 +126,12 @@ export default async function MyReportsPage() {
   );
 }
 
-function formatDayMonth(date) {
-  if (!date) return "";
-  const [, m, d] = date.split("-");
-  return `${d} ${MONTHS[Number(m) - 1]}`;
-}
-
-const MONTHS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun",
-  "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
 function describeSaved(r) {
   const parts = [];
   if (r.count > 0) parts.push(`${r.count} results`);
   if (r.others.length > 0)
-    parts.push(`${r.others.length} other report${r.others.length === 1 ? "" : "s"}, kept word for word`);
+    parts.push(`${r.others.length} other report${r.others.length === 1 ? "" : "s"}`);
   if (r.key_lines?.length > 0 && r.count === 0 && r.others.length === 0)
-    parts.push("saved word for word");
-  return parts.join(" and ");
+    parts.push("Notes only");
+  return parts.join(", ");
 }

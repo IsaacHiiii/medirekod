@@ -4,6 +4,7 @@ import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
 import EditableResults from "../../editable-results";
 import DocumentViewer from "../../document-viewer";
+import { formatDate, tidyCase } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -86,9 +87,12 @@ export default async function ReportPage({ params }) {
         <BackLink href="/reports">← My reports</BackLink>
       </div>
 
-      <h1>{info.title || info.type || "Report"}</h1>
+      <h1>{tidyCase(info.title || info.type || "Report")}</h1>
       <p className="small" style={{ marginTop: 4 }}>
-        {[info.date_as_printed, info.provider, info.doctor].filter(Boolean).join(" · ")}
+        {[formatDate(info.date) || info.date_as_printed, info.provider, info.doctor]
+          .filter(Boolean)
+          .map(tidyCase)
+          .join(" · ")}
       </p>
 
       <div style={{ marginTop: 20, display: "grid", gap: 12 }}>

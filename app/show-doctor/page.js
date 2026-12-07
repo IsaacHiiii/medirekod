@@ -36,6 +36,10 @@ export default async function ShowDoctorPage() {
     .filter((r) => r.number != null)
     .sort((a, b) => (b.reportDate || "").localeCompare(a.reportDate || ""));
   const latestReport = latest[0];
+  // Tests no report ever printed a range for (weight, BP…): say nothing about range
+  const noRange = new Set(
+    tests.filter((t) => t.readings.every((r) => !r.range_as_printed)).map((t) => t.standard_name)
+  );
   const pinnedTests = pins
     .map((p) => tests.find((t) => t.standard_name === p))
     .filter(Boolean);
@@ -162,7 +166,7 @@ export default async function ShowDoctorPage() {
                   {r.value_as_printed}
                   {r.flag ? ` ${r.flag}` : ""}
                 </span>
-                <span className="small">{r.range_as_printed || "not printed"}</span>
+                <span className="small">{noRange.has(r.standard_name) ? "" : r.range_as_printed || "not printed"}</span>
               </Link>
             ))}
           </div>
@@ -178,8 +182,8 @@ export default async function ShowDoctorPage() {
               <div className="box" key={t.standard_name} style={{ marginTop: 12 }}>
                 <strong>{t.standard_name}</strong>
                 <p className="small" style={{ marginTop: 2 }}>
-                  {t.readings.length} results. Range:{" "}
-                  {last.range_as_printed || "not printed"}
+                  {t.readings.length} results
+                  {noRange.has(t.standard_name) ? "" : `. Range: ${last.range_as_printed || "not printed"}`}
                 </p>
                 <SmallTrend readings={t.readings} />
                 <p className="small" style={{ marginTop: 4 }}>
