@@ -168,7 +168,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
           {pageCount > 1 ? `See page ${r.page} ↗` : "See the original page ↗"}
         </a>
       </div>
-      {editing && editMode && <EditValue reportId={id} r={r} />}
+      {editing && editMode && <EditValue reportId={id} r={r} onClose={() => setEditing(false)} />}
       {unsure && <ConfirmValue reportId={id} resultIndex={r.index} />}
     </div>
   );

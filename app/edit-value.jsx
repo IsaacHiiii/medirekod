@@ -5,15 +5,14 @@ import useUnsavedWarning from "./use-unsaved-warning";
 
 // Edit one result row: value, unit, flag. The AI's original is kept and
 // shown, so the correction is visible and the paper remains the reference.
-export default function EditValue({ reportId, r }) {
-  const [open, setOpen] = useState(false);
+// Opened by the row's pencil; onClose shuts it again (Cancel).
+export default function EditValue({ reportId, r, onClose }) {
   const [value, setValue] = useState(r.value_as_printed ?? "");
   const [unit, setUnit] = useState(r.unit_as_printed ?? "");
   const [flag, setFlag] = useState(r.flag ?? "");
   const [busy, setBusy] = useState(false);
   const allowLeave = useUnsavedWarning(
-    open &&
-      (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? "")),
+    (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? "")),
     "edit"
   );
 
@@ -39,23 +38,6 @@ export default function EditValue({ reportId, r }) {
     window.location.reload();
   }
 
-  if (!open) {
-    return (
-      <button
-        className="small"
-        style={{
-          background: "none",
-          border: "none",
-          padding: 0,
-          color: "var(--blue)",
-          textDecoration: "underline",
-        }}
-        onClick={() => setOpen(true)}
-      >
-        Edit
-      </button>
-    );
-  }
   return (
     <div
       className="box"
@@ -77,6 +59,7 @@ export default function EditValue({ reportId, r }) {
           style={{ fontSize: 18, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--paper)" }}
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          autoFocus
         />
       </label>
       <label className="small" style={{ display: "grid", gap: 4 }}>
@@ -109,7 +92,7 @@ export default function EditValue({ reportId, r }) {
         <button
           className="secondary-button"
           style={{ minHeight: 44, width: "auto", padding: "0 20px" }}
-          onClick={() => setOpen(false)}
+          onClick={onClose}
         >
           Cancel
         </button>
