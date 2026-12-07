@@ -58,13 +58,8 @@ export default async function MyTestsPage() {
         <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
           <span style={{ fontWeight: 700 }}>{t.standard_name}</span>
           <span
-            className="mono"
-            style={{
-              fontSize: 22,
-              fontWeight: 700,
-              whiteSpace: "nowrap",
-              color: flagged ? "var(--orange)" : "var(--ink)",
-            }}
+            className={`result-value${latest.number == null ? " words" : ""}`}
+            style={{ color: flagged ? "var(--orange)" : "var(--ink)" }}
           >
             {latest.value_as_printed}
             {latest.flag ? ` ${latest.flag}` : ""}

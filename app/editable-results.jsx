@@ -82,15 +82,12 @@ function ResultRow({ r, id, pageCount, editMode }) {
   const unsure = !r.confident;
   const [editing, setEditing] = useState(false);
   return (
-    <div className="row" style={unsure ? { borderLeft: "3px solid var(--orange)", paddingLeft: 12 } : null}>
+    <div className="row" style={unsure ? { borderLeft: "3px solid var(--ink)", paddingLeft: 12 } : null}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
         <span style={{ fontWeight: 700, flex: 1 }}>{r.name_as_printed}</span>
-        <span
-          className="mono"
-          style={{ fontSize: 22, fontWeight: 700, whiteSpace: "nowrap" }}
-        >
+        <span className={`result-value${r.number == null ? " words" : ""}`}>
           {r.value_as_printed ?? (
-            <span className="small" style={{ color: "var(--orange)", fontWeight: 700 }}>
+            <span className="small" style={{ color: "var(--ink)", fontWeight: 700 }}>
               no value read
             </span>
           )}
@@ -120,12 +117,12 @@ function ResultRow({ r, id, pageCount, editMode }) {
       <div className="small" style={{ marginTop: 2 }}>
         {[
           r.unit_as_printed,
-          r.range_as_printed ? `Reference ${r.range_as_printed}` : null,
+          r.range_as_printed ? `Range ${r.range_as_printed}` : null,
         ]
           .filter(Boolean)
           .join(" · ")}
         {r.corrected_by_person ? (
-          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+          <span style={{ color: "var(--ink)", fontWeight: 700 }}>
             {" "}· corrected by you (AI read:{" "}
             <span className="mono">
               {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
@@ -133,11 +130,11 @@ function ResultRow({ r, id, pageCount, editMode }) {
             )
           </span>
         ) : r.verified_by_person ? (
-          <span style={{ color: "var(--blue)", fontWeight: 700 }}>
+          <span style={{ color: "var(--ink)", fontWeight: 700 }}>
             {" "}· you checked the paper
           </span>
         ) : unsure ? (
-          <span style={{ color: "var(--orange)", fontWeight: 700 }}>
+          <span style={{ color: "var(--ink)", fontWeight: 700 }}>
             {" "}· the AI wasn&apos;t sure, check the page
           </span>
         ) : null}

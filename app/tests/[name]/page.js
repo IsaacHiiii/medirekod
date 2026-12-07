@@ -83,9 +83,10 @@ export default async function TestPage({ params }) {
         <div
           className="mono"
           style={{
-            fontSize: 44,
+            fontSize: latest.number == null ? 24 : 44,
             fontWeight: 700,
             lineHeight: 1.2,
+            overflowWrap: "anywhere",
             color: isOutOfRange(latest) ? "var(--orange)" : "var(--ink)",
           }}
         >
@@ -145,12 +146,8 @@ export default async function TestPage({ params }) {
             <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "baseline" }}>
               <strong className="mono">{r.reportDate?.slice(0, 4)}</strong>
               <span
-                className="mono"
-                style={{
-                  fontSize: 22,
-                  fontWeight: 700,
-                  color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)",
-                }}
+                className={`result-value${r.number == null ? " words" : ""}`}
+                style={{ color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)" }}
               >
                 {displayValue(r)}
                 {r.unit_as_printed && (
@@ -163,7 +160,7 @@ export default async function TestPage({ params }) {
             </div>
             <div className="small" style={{ marginTop: 2 }}>
               {[
-                r.range_as_printed ? `Reference ${r.range_as_printed}` : "Range not printed",
+                r.range_as_printed ? `Range ${r.range_as_printed}` : "Range not printed",
                 r.reportProvider,
               ]
                 .filter(Boolean)

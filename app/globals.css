@@ -144,6 +144,29 @@ h3 {
   border-bottom: 1px solid var(--rule);
 }
 
+/* Tappable rows read as records, not links: ink text */
+a.row {
+  color: var(--ink);
+}
+
+/* A result value: numbers big on one line; word results ("Not Palpable")
+   smaller and allowed to wrap, so they never spill out of the row */
+.result-value {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+  font-size: 22px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.result-value.words {
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: normal;
+  max-width: 60%;
+}
+
 .row:last-child {
   border-bottom: none;
 }

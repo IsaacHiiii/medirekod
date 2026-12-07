@@ -72,10 +72,7 @@ export default async function MyReportsPage() {
       </div>
 
       {checks.length > 0 && (
-        <div
-          className="box"
-          style={{ marginTop: 24, borderColor: "var(--orange)" }}
-        >
+        <div className="strong-box" style={{ marginTop: 24 }}>
           <strong>Check these ({checks.length})</strong>
           {checks.map((c, i) => (
             <Link

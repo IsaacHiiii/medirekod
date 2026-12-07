@@ -60,7 +60,7 @@ export default function TestsSearch({ children, tests }) {
 function MatchRow({ t }) {
   const latest = t.readings[t.readings.length - 1];
   const flagged =
-    latest.flag != null ||
+    Boolean(latest.flag) ||
     (latest.number != null &&
       ((latest.range_low != null && latest.number < latest.range_low) ||
         (latest.range_high != null && latest.number > latest.range_high)));
@@ -80,13 +80,8 @@ function MatchRow({ t }) {
       >
         <span style={{ fontWeight: 700 }}>{t.standard_name}</span>
         <span
-          className="mono"
-          style={{
-            fontSize: 22,
-            fontWeight: 700,
-            whiteSpace: "nowrap",
-            color: flagged ? "var(--orange)" : "var(--ink)",
-          }}
+          className={`result-value${latest.number == null ? " words" : ""}`}
+          style={{ color: flagged ? "var(--orange)" : "var(--ink)" }}
         >
           {latest.value_as_printed}
           {latest.flag ? ` ${latest.flag}` : ""}

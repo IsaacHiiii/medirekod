@@ -36,13 +36,13 @@ export default function DeleteReport({ id }) {
     );
   }
   return (
-    <div className="box" style={{ marginTop: 12, borderColor: "var(--orange)" }}>
+    <div className="strong-box" style={{ marginTop: 12 }}>
       <strong>Remove this report and its {`values`}?</strong>
       <p className="small" style={{ marginTop: 4 }}>
         The original paper is untouched. This can&apos;t be undone in the app.
       </p>
       <div style={{ marginTop: 10, display: "flex", gap: 12 }}>
-        <button className="primary-button" style={{ minHeight: 48, background: "var(--orange)" }} onClick={remove}>
+        <button className="primary-button" style={{ minHeight: 48 }} onClick={remove}>
           Yes, remove it
         </button>
         <button className="secondary-button" style={{ minHeight: 48 }} onClick={() => setConfirming(false)}>

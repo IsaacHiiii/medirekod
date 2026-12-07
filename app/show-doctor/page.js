@@ -178,7 +178,7 @@ export default async function ShowDoctorPage() {
               <div className="box" key={t.standard_name} style={{ marginTop: 12 }}>
                 <strong>{t.standard_name}</strong>
                 <p className="small" style={{ marginTop: 2 }}>
-                  {t.readings.length} results. Reference:{" "}
+                  {t.readings.length} results. Range:{" "}
                   {last.range_as_printed || "not printed"}
                 </p>
                 <SmallTrend readings={t.readings} />

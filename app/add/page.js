@@ -654,7 +654,7 @@ export default function AddReport() {
                 ? `${partialError.savedCount} report${partialError.savedCount === 1 ? " was" : "s were"} saved before the problem. Everything saved stays saved.`
                 : "Nothing was saved."}
             </p>
-            <div className="box" style={{ marginTop: 12, borderColor: "var(--orange)" }}>
+            <div className="strong-box" style={{ marginTop: 12 }}>
               <strong>The reading stopped</strong>
               <p className="small" style={{ marginTop: 4 }}>
                 {friendlyError(partialError.message)}
@@ -813,7 +813,7 @@ export default function AddReport() {
       />
 
       {error && (
-        <p className="small" style={{ marginTop: 16, color: "var(--orange)" }}>
+        <p className="small" style={{ marginTop: 16, color: "var(--ink)", fontWeight: 700 }}>
           Something went wrong: {error}
         </p>
       )}
