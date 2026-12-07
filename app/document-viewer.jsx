@@ -103,28 +103,36 @@ export default function DocumentViewer({ reportId, pageCount }) {
           Next page →
         </button>
       </div>
-      <div style={{ marginTop: 8, display: "flex", gap: 8 }}>
-        <button className="secondary-button" style={{ minHeight: 48, fontSize: 16 }} disabled={turning} onClick={() => turn(false)}>
-          ↺ Turn left
-        </button>
-        <button className="secondary-button" style={{ minHeight: 48, fontSize: 16 }} disabled={turning} onClick={() => turn(true)}>
-          Turn right ↻
-        </button>
+      {/* Quiet: most pages are the right way up already */}
+      <div className="page-turn">
+        <p className="small" role="status">
+          {turning ? "Turning…" : turned > 0 && !error ? "Turned." : "Page on its side?"}
+        </p>
+        <div>
+          <button type="button" className="turn-button" disabled={turning} onClick={() => turn(false)} aria-label="Turn the page left">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+              <path d="M4 4v4.5h4.5" />
+            </svg>
+            Left
+          </button>
+          <button type="button" className="turn-button" disabled={turning} onClick={() => turn(true)} aria-label="Turn the page right">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ transform: "scaleX(-1)" }}>
+              <path d="M4 12a8 8 0 1 0 2.4-5.7" />
+              <path d="M4 4v4.5h4.5" />
+            </svg>
+            Right
+          </button>
+        </div>
       </div>
-      {turning && (
-        <p role="status" className="small" style={{ marginTop: 8 }}>
-          Turning the page…
+      {turned > 0 && !error && !turning && (
+        <p className="small" style={{ marginTop: 8 }}>
+          Once it&apos;s the right way up, tap &ldquo;Read this report again&rdquo; at the bottom.
         </p>
       )}
       {error && (
         <p role="alert" style={{ marginTop: 8, fontWeight: 700 }}>
           {error}
-        </p>
-      )}
-      {turned > 0 && !error && !turning && (
-        <p role="status" className="small" style={{ marginTop: 8 }}>
-          Turned. Once the page is the right way up, tap &quot;Read this report again&quot; at the bottom so it&apos;s read
-          the right way.
         </p>
       )}
     </div>

@@ -700,3 +700,39 @@ a.row:focus-visible {
   opacity: 0.45;
   cursor: default;
 }
+
+/* Turning a sideways page: a quiet row under the page arrows */
+.page-turn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--rule);
+}
+.page-turn p {
+  flex: 1;
+  margin: 0;
+}
+.page-turn > div {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.turn-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--blue);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+.turn-button:disabled {
+  opacity: 0.5;
+}
