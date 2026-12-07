@@ -60,13 +60,11 @@ export async function POST(request) {
       if (!names.has(key)) names.set(key, []);
       names.get(key).push(i + 1);
     });
-    // Spelling pairs the person already answered "his too" earlier in this
-    // upload: don't ask the same question twice
-    const answeredKeys = (answeredNames || []).map((pair) =>
-      pair.map((n) => nameKey(n)).sort().join("||")
-    );
-    const thisPairKey = [...names.keys()].sort().join("||");
-    const alreadyAnswered = answeredKeys.includes(thisPairKey);
+    // Spellings the person already said are the same person earlier in this
+    // upload: a later report using only those spellings isn't asked again
+    // (each report may print a different pair of the same spellings)
+    const answered = new Set((answeredNames || []).flat().map((n) => nameKey(n)));
+    const alreadyAnswered = [...names.keys()].every((k) => answered.has(k));
 
     if (names.size > 1 && !confirm && !alreadyAnswered) {
       const profile = await loadId();
