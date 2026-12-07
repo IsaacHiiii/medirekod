@@ -25,17 +25,32 @@ export default function TestsSearch({ children, tests }) {
         <span className="small" style={{ fontWeight: 700 }}>
           Find a test
         </span>
+        <span style={{ position: "relative", display: "block", marginTop: 4 }}>
+        <svg
+          aria-hidden="true"
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="var(--muted)"
+          strokeWidth="2.5"
+          strokeLinecap="round"
+          style={{ position: "absolute", left: 14, top: 14, pointerEvents: "none" }}
+        >
+          <circle cx="10.5" cy="10.5" r="6.5" />
+          <line x1="15.5" y1="15.5" x2="21" y2="21" />
+        </svg>
         <input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
+          placeholder="Cholesterol, sugar, urine…"
           style={{
             display: "block",
             width: "100%",
             minHeight: 48,
-            marginTop: 4,
             fontSize: 17,
-            padding: "0 12px",
+            padding: "0 12px 0 44px",
             border: "1px solid var(--band-edge)",
             borderRadius: 6,
             background: "var(--sheet)",
@@ -43,6 +58,7 @@ export default function TestsSearch({ children, tests }) {
             fontFamily: "inherit",
           }}
         />
+        </span>
       </label>
       {!q && children}
       {q && (
