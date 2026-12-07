@@ -7,7 +7,7 @@ My dad has 13 years of health screenings in a pile of paper. When a doctor asks 
 - **Add a report:** take photos or pick a PDF. The **ILMU vision model** reads every page and copies each test's value, unit, printed range and H/L flag exactly as printed.
 - **A second reading checks the first.** ILMU looks at the page again and confirms every row. Anything it can't confirm goes to **"Check these"**, with the original page one tap away. The app never guesses a value.
 - **Catches mistakes before saving:** it asks before saving the same report twice, and when the pages print different patient names.
-- **My tests:** results grouped by body area, each with a graph across the years.
+- **My tests:** results grouped by body area, each with a graph across the years, so you can follow your own numbers between doctor visits.
 - **Checkup summary:** the common tests from the last five checkups side by side, with a small graph per test that opens large.
 - **My ID:** allergies, conditions, medicines and emergency contact, clear at a glance.
 - **Show doctor:** one screen that sums everything up for a clinic visit.
