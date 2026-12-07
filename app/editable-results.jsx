@@ -3,6 +3,7 @@
 import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
+import { tidyName } from "@/lib/units";
 
 // ONE edit-mode toggle for the whole page, pinned to the top-right corner
 // (next to the Back link). Off: clean reading view. On: every row in every
@@ -84,7 +85,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
   return (
     <div className="row" style={unsure ? { borderLeft: "3px solid var(--ink)", paddingLeft: 12 } : null}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-        <span style={{ fontWeight: 700, flex: 1 }}>{r.name_as_printed}</span>
+        <span style={{ fontWeight: 700, flex: 1 }}>{tidyName(r.name_as_printed)}</span>
         <span className={`result-value${r.number == null ? " words" : ""}`}>
           {r.value_as_printed ?? (
             <span className="small" style={{ color: "var(--ink)", fontWeight: 700 }}>
@@ -128,6 +129,10 @@ function ResultRow({ r, id, pageCount, editMode }) {
               {r.original_value?.value_as_printed} {r.original_value?.unit_as_printed}
             </span>
             )
+          </span>
+        ) : r.added_by_person ? (
+          <span style={{ color: "var(--ink)", fontWeight: 700 }}>
+            {" "}· added by you
           </span>
         ) : r.verified_by_person ? (
           <span style={{ color: "var(--ink)", fontWeight: 700 }}>

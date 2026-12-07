@@ -1,10 +1,12 @@
-import { loadReport, listReports } from "@/lib/store";
+import { loadReport, listReports, pageCount as countPages } from "@/lib/store";
+import { allResults, groupByTest } from "@/lib/results";
+import AddResult from "../../add-result";
 import Link from "next/link";
 import DeleteReport from "../../delete-report";
 import BackLink from "../../back-link";
 import EditableResults from "../../editable-results";
 import DocumentViewer from "../../document-viewer";
-import { formatDate, tidyCase } from "@/lib/units";
+import { formatDate, tidyCase, reportName } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -79,7 +81,10 @@ export default async function ReportPage({ params }) {
   }
 
   const { report: info, results, others } = report;
-  const pageCount = new Set((results || []).map((r) => r.page)).size;
+  const pageCount = await countPages(id);
+  // Headings as printed on this report, so an added row groups with its neighbours
+  const headings = [...new Set(results.map((r) => r.section_as_printed || r.body_area).filter(Boolean))];
+  const testNames = groupByTest(await allResults()).map((t) => t.standard_name).sort();
 
   return (
     <div className="page">
@@ -87,7 +92,7 @@ export default async function ReportPage({ params }) {
         <BackLink href="/reports">← My reports</BackLink>
       </div>
 
-      <h1>{tidyCase(info.title || info.type || "Report")}</h1>
+      <h1>{reportName(info)}</h1>
       <p className="small" style={{ marginTop: 4 }}>
         {[formatDate(info.date) || info.date_as_printed, info.provider, info.doctor]
           .filter(Boolean)
@@ -96,7 +101,7 @@ export default async function ReportPage({ params }) {
       </p>
 
       <div style={{ marginTop: 20, display: "grid", gap: 12 }}>
-        {(results?.length || 0) > 0 && (
+        {pageCount > 0 && (
           <DocumentViewer reportId={id} pageCount={pageCount} />
         )}
       </div>
@@ -140,6 +145,7 @@ export default async function ReportPage({ params }) {
         if (ungrouped.length > 0) sections.push({ title: "Other results", rows: ungrouped });
         return <EditableResults id={id} pageCount={pageCount} sections={sections} />;
       })()}
+      <AddResult reportId={id} pageCount={pageCount} headings={headings} testNames={testNames} />
       {results.length === 0 && (
         <p className="small">
           No numbers were read from this report. Its key lines are saved below.

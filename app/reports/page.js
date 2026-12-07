@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
 import { listReports, loadReport } from "@/lib/store";
-import { formatDate, tidyCase } from "@/lib/units";
+import { formatDate, tidyCase, reportName } from "@/lib/units";
 
 export const dynamic = "force-dynamic";
 
@@ -98,7 +98,7 @@ export default async function MyReportsPage() {
                 className="row"
                 style={{ display: "block" }}
               >
-                <strong style={{ fontSize: 18 }}>{tidyCase(r.title || r.type)}</strong>
+                <strong style={{ fontSize: 18 }}>{reportName(r)}</strong>
                 <div className="small">
                   {[
                     // year is in the heading above

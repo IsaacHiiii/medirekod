@@ -1,5 +1,6 @@
 import fs from "fs/promises";
 import path from "path";
+import { typedNumber } from "@/lib/units";
 
 const REPORTS_DIR = "private/reports";
 
@@ -32,7 +33,7 @@ export async function POST(request) {
 
     if (value != null) {
       result.value_as_printed = String(value).trim();
-      result.number = Number(value) || null;
+      result.number = typedNumber(value);
     }
     if (unit != null) result.unit_as_printed = String(unit).trim() || null;
     if (flag != null) result.flag = ["H", "L", "*"].includes(String(flag).trim().toUpperCase()) ? String(flag).trim().toUpperCase() : null;
