@@ -1,0 +1,251 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+// "20 Jul" over "2026": a checkup date short enough for a column
+const shortDate = (d) => {
+  const t = new Date(d + "T00:00:00");
+  return [t.toLocaleDateString("en-GB", { day: "numeric", month: "short" }), d.slice(0, 4)];
+};
+
+// Clean axis ticks (5, 10, 20, 25, 50 … steps) around the values
+function niceTicks(lo, hi, count = 5) {
+  if (hi === lo) {
+    const pad = Math.abs(lo) * 0.2 || 1;
+    lo -= pad / 2;
+    hi += pad / 2;
+  }
+  const pad = (hi - lo) * 0.14;
+  let min = lo - pad;
+  const max = hi + pad;
+  if (lo >= 0 && min < 0) min = 0;
+  const raw = (max - min) / (count - 1);
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const step = [1, 2, 2.5, 5, 10].map((s) => s * mag).find((s) => s >= raw);
+  const ticks = [];
+  for (let v = Math.floor(min / step) * step; v <= Math.ceil(max / step) * step + step * 0.001; v += step)
+    ticks.push(Number(v.toFixed(6)));
+  return ticks;
+}
+
+// Points oldest -> newest, evenly spaced by checkup (as in the table)
+function points(row) {
+  return [...row.cells].reverse().map((c, i) => (c?.plot != null ? { i, v: c.plot, out: c.out, label: c.value } : null));
+}
+
+function MiniChart({ row, n }) {
+  const W = 72, H = 28, px = 6, py = 5;
+  const pts = points(row).filter(Boolean);
+  const vs = pts.map((p) => p.v);
+  const lo = Math.min(...vs), span = Math.max(...vs) - lo || 1;
+  const x = (i) => px + (i / Math.max(n - 1, 1)) * (W - px * 2);
+  const y = (v) => H - py - ((v - lo) / span) * (H - py * 2);
+  return (
+    <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+      <line x1={2} y1={H - 1} x2={W - 2} y2={H - 1} stroke="var(--rule)" />
+      <polyline points={pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p) => (
+        <circle key={p.i} cx={x(p.i)} cy={y(p.v)} r="2.2" fill={p.out ? "var(--orange)" : "var(--ink)"} />
+      ))}
+    </svg>
+  );
+}
+
+function BigChart({ row, dates, showRange, showLabels }) {
+  const W = 360, H = 210, m = { top: 22, right: 16, bottom: 30, left: 44 };
+  const pw = W - m.left - m.right, ph = H - m.top - m.bottom;
+  const all = points(row);
+  const pts = all.filter(Boolean);
+  let lo = Math.min(...pts.map((p) => p.v)), hi = Math.max(...pts.map((p) => p.v));
+  if (showRange) {
+    if (row.low != null) lo = Math.min(lo, row.low);
+    if (row.high != null) hi = Math.max(hi, row.high);
+  }
+  const ticks = niceTicks(lo, hi);
+  const t0 = ticks[0], t1 = ticks[ticks.length - 1];
+  const inset = 18; // first and last points clear of the axis numbers
+  const x = (i) => m.left + inset + (i / Math.max(dates.length - 1, 1)) * (pw - inset * 2);
+  const y = (v) => m.top + ph - ((v - t0) / (t1 - t0 || 1)) * ph;
+  const years = [...dates].reverse().map((d) => d.slice(0, 4));
+  const limit = (v, text) => (
+    <g>
+      <line x1={m.left} x2={W - m.right} y1={y(v)} y2={y(v)} stroke="var(--blue)" strokeWidth="1.2" strokeDasharray="5 4" />
+      <text x={W - m.right} y={y(v) - 4} textAnchor="end" fontSize="10" fill="var(--blue)" className="mono">{text} {v}</text>
+    </g>
+  );
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${row.name} over your last ${dates.length} checkups`} style={{ width: "100%", height: "auto", display: "block" }}>
+      <text x={m.left - 8} y={12} textAnchor="end" fontSize="11" fontWeight="700" fill="var(--muted)" className="mono">{row.unit}</text>
+      {ticks.map((t, i) => (
+        <g key={t}>
+          <line x1={m.left} x2={W - m.right} y1={y(t)} y2={y(t)} stroke={i === 0 ? "var(--band-edge)" : "var(--rule)"} />
+          <text x={m.left - 8} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--muted)" className="mono">{t}</text>
+        </g>
+      ))}
+      {showRange && row.high != null && limit(row.high, "Printed top")}
+      {showRange && row.low != null && limit(row.low, "Printed bottom")}
+      {years.map((yr, i) => (
+        <text key={i} x={x(i)} y={H - 10} textAnchor="middle" fontSize="11" fill="var(--ink)" className="mono">{yr}</text>
+      ))}
+      <polyline points={pts.map((p) => `${x(p.i)},${y(p.v)}`).join(" ")} fill="none" stroke="var(--ink)" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      {pts.map((p) => {
+        const ly = y(p.v) - 10 < m.top ? y(p.v) + 17 : y(p.v) - 10;
+        return (
+          <g key={p.i}>
+            {showLabels && (
+              <text x={x(p.i)} y={ly} textAnchor="middle" fontSize="11" fontWeight="700" fill={p.out ? "var(--orange)" : "var(--ink)"} className="mono">{p.label}</text>
+            )}
+            <circle cx={x(p.i)} cy={y(p.v)} r="4" fill={p.out ? "var(--orange)" : "var(--ink)"} stroke="var(--sheet)" strokeWidth="1.5" />
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export default function HistoryTable({ dates, rows }) {
+  const [open, setOpen] = useState(null); // index of the row shown large
+  const [showRange, setShowRange] = useState(false);
+  const [showLabels, setShowLabels] = useState(true);
+  const dialog = useRef(null);
+  const n = dates.length;
+
+  useEffect(() => {
+    const d = dialog.current;
+    if (!d) return;
+    if (open != null && !d.open) {
+      d.showModal();
+      document.body.style.overflow = "hidden";
+    }
+    if (open == null && d.open) d.close();
+  }, [open]);
+
+  const go = (step) => setOpen((i) => (i + step + rows.length) % rows.length);
+  const row = open != null ? rows[open] : null;
+
+  return (
+    <>
+      <div className="history-scroll" tabIndex={0} aria-label="Historical report table, scrolls sideways">
+        <table className="history-table">
+          <thead>
+            <tr>
+              <th scope="col" className="history-name">Test</th>
+              <th scope="col">Graph</th>
+              {dates.map((d, i) => {
+                const [dm, yr] = shortDate(d);
+                return (
+                  <th scope="col" key={d} className="mono" style={i === 0 ? { color: "var(--ink)" } : null}>
+                    {dm}
+                    <br />
+                    {yr}
+                  </th>
+                );
+              })}
+              <th scope="col">Printed range</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => (
+              <tr key={r.name}>
+                <th scope="row" className="history-name">
+                  {r.name}
+                  {r.unit && <span className="history-unit mono">{r.unit}</span>}
+                </th>
+                <td>
+                  <button type="button" className="history-spark" onClick={() => setOpen(i)} aria-label={`Bigger graph of ${r.name}`}>
+                    <MiniChart row={r} n={n} />
+                  </button>
+                </td>
+                {r.cells.map((c, j) => (
+                  <td
+                    key={j}
+                    className="mono history-value"
+                    style={{ fontWeight: j === 0 ? 700 : 400, color: c?.out ? "var(--orange)" : c ? "var(--ink)" : "var(--muted)" }}
+                  >
+                    {c ? c.value : "—"}
+                    {c?.other && <span className="history-unit">{c.other}</span>}
+                    {c?.out && <span className="sr-only"> outside the printed range</span>}
+                  </td>
+                ))}
+                <td className="history-range mono">{r.range || "—"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <dialog
+        ref={dialog}
+        className="history-dialog"
+        aria-labelledby="history-dialog-title"
+        onClose={() => {
+          setOpen(null);
+          document.body.style.overflow = "";
+        }}
+        onClick={(e) => e.target === dialog.current && setOpen(null)}
+        onKeyDown={(e) => {
+          if (e.key === "ArrowLeft") go(-1);
+          if (e.key === "ArrowRight") go(1);
+        }}
+      >
+        {row && (
+          <div className="history-panel">
+            <div className="history-panel-head">
+              <div>
+                <h2 id="history-dialog-title">{row.name}</h2>
+                <p className="small">
+                  {row.range ? <>Printed range <span className="mono">{row.range}</span> · </> : null}
+                  {open + 1} of {rows.length}
+                </p>
+              </div>
+              <button type="button" className="history-close" onClick={() => setOpen(null)} aria-label="Close">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+
+            <div className="history-toggles">
+              {(row.low != null || row.high != null) && (
+                <label>
+                  <input type="checkbox" checked={showRange} onChange={(e) => setShowRange(e.target.checked)} /> Show printed range
+                </label>
+              )}
+              <label>
+                <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} /> Show values
+              </label>
+            </div>
+
+            <div className="history-chart">
+              <BigChart row={row} dates={dates} showRange={showRange} showLabels={showLabels} />
+            </div>
+
+            <ol className="history-strip" style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+              {[...row.cells].reverse().map((c, i) => {
+                const d = [...dates].reverse()[i];
+                const latest = i === n - 1;
+                return (
+                  <li key={d} className={latest ? "latest" : ""}>
+                    <span className="mono">
+                      {shortDate(d)[0]}
+                      <br />
+                      {d.slice(0, 4)}
+                    </span>
+                    <strong className="mono" style={c?.out ? { color: latest ? "#f0b8a0" : "var(--orange)" } : null}>
+                      {c ? c.value : "—"}
+                    </strong>
+                  </li>
+                );
+              })}
+            </ol>
+
+            <div className="history-nav">
+              <button type="button" className="secondary-button" onClick={() => go(-1)}>← Previous</button>
+              <button type="button" className="secondary-button" onClick={() => go(1)}>Next →</button>
+            </div>
+          </div>
+        )}
+      </dialog>
+    </>
+  );
+}

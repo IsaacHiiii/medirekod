@@ -54,6 +54,12 @@ export default async function MyTestsPage() {
     <div className="page">
       <h1>My tests</h1>
 
+      {tests.length > 0 && (
+        <Link className="secondary-button" href="/history" style={{ marginTop: 16 }}>
+          Historical report
+        </Link>
+      )}
+
       {tests.length === 0 && (
         <div style={{ marginTop: 24 }}>
           <p className="small" style={{ marginBottom: 16 }}>
