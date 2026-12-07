@@ -312,7 +312,9 @@ function toIsoDate(text) {
 
 function DateField({ label, value, onChange, hint }) {
   const [text, setText] = useState(value ? value.split("-").reverse().join("/") : "");
-  const bad = text !== "" && !toIsoDate(text);
+  const [left, setLeft] = useState(false); // left the box: now say what's wrong
+  // Not while still typing: only a full date that can't be, or after leaving
+  const bad = text !== "" && !toIsoDate(text) && (left || text.length === 10);
   function type(raw) {
     // Digits only, slashes added as you type: 05031975 -> 05/03/1975
     const d = raw.replace(/\D/g, "").slice(0, 8);
@@ -329,6 +331,8 @@ function DateField({ label, value, onChange, hint }) {
         type="text"
         inputMode="numeric"
         autoComplete="bday"
+        onBlur={() => setLeft(true)}
+        onFocus={() => setLeft(false)}
         placeholder="DD/MM/YYYY"
         className="mono"
         aria-invalid={bad}
@@ -713,18 +717,21 @@ function PhoneField({ value, onChange }) {
   return (
     <div className="row">
       <span className="small">Phone</span>
-      <div style={{ display: "flex", gap: 8, marginTop: 4 }}>
+      {/* Stacked, full width: side by side, "Malaysia (+60)" and the number
+          don't both fit on a phone */}
+      <div style={{ display: "grid", gap: 8, marginTop: 4 }}>
         <select
-          className="mono"
+          aria-label="Country"
           style={{
-            fontSize: 16,
+            fontSize: 18,
             padding: "8px 10px",
             border: "1px solid var(--border)",
             borderRadius: 6,
             background: "var(--paper)",
             color: "var(--ink)",
             fontFamily: "inherit",
-            minWidth: 130,
+            width: "100%",
+            minHeight: 48,
           }}
           value={code}
           onChange={(e) => {
@@ -742,14 +749,16 @@ function PhoneField({ value, onChange }) {
         <input
           className="mono"
           type="tel"
+          aria-label="Phone number, without the country code"
           style={{
+            width: "100%",
+            minHeight: 48,
             fontSize: 18,
             padding: "8px 10px",
             border: "1px solid var(--border)",
             borderRadius: 6,
             background: "var(--paper)",
             color: "var(--ink)",
-            flex: 1,
           }}
           placeholder="12-345 6789"
           value={local}
