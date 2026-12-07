@@ -5,6 +5,7 @@ import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
 import { tidyName, tidyHeading, rangeLabel, unitText, displayValue } from "@/lib/units";
 import RangeBands from "./range-bands";
+import { confirmLeave } from "./use-unsaved-warning";
 
 // ONE edit-mode toggle for the whole page, pinned to the top-right corner
 // (next to the Back link). Off: clean reading view. On: every row in every
@@ -24,7 +25,8 @@ export default function EditableResults({ id, pageCount, sections }) {
         }}
       >
         <button
-          onClick={() => setEditMode((v) => !v)}
+          // Turning edit mode off closes every open edit: ask first if one is unsaved
+          onClick={() => (!editMode || confirmLeave("edit")) && setEditMode((v) => !v)}
           aria-label={editMode ? "Turn off edit mode" : "Turn on edit mode"}
           title={editMode ? "Turn off edit mode" : "Turn on edit mode"}
           style={{

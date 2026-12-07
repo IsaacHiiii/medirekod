@@ -13,7 +13,8 @@ export default function EditValue({ reportId, r }) {
   const [busy, setBusy] = useState(false);
   const allowLeave = useUnsavedWarning(
     open &&
-      (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? ""))
+      (value !== (r.value_as_printed ?? "") || unit !== (r.unit_as_printed ?? "") || flag !== (r.flag ?? "")),
+    "edit"
   );
 
   async function save() {
