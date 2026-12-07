@@ -3,10 +3,10 @@
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import { majorityUnit, plotNumber, outFlag } from "@/lib/units";
 
-// Small trend graph for Show doctor and My tests rows: ink line, orange dot when that result
+// Small trend graph for Show doctor and the history table (no axis there): ink line, orange dot when that result
 // was outside its report's printed range. One unit per line: exact
 // conversions only (PRD units rule).
-export default function SmallTrend({ readings, height = 110 }) {
+export default function SmallTrend({ readings, height = 110, axis = true }) {
   const unit = majorityUnit(readings);
   const data = readings
     .filter((r) => r.number != null)
@@ -27,6 +27,7 @@ export default function SmallTrend({ readings, height = 110 }) {
       <ResponsiveContainer>
         <LineChart data={data} accessibilityLayer={false} margin={{ top: 6, right: 8, bottom: 0, left: 8 }}>
           <XAxis
+            hide={!axis}
             dataKey="year"
             interval="preserveStartEnd"
             tick={{ fill: "var(--muted)", fontSize: 12, fontFamily: "var(--font-mono)" }}

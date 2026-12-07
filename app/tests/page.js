@@ -61,6 +61,12 @@ export default async function MyTestsPage() {
       )}
 
       {tests.length > 0 && (
+        <Link className="secondary-button" href="/history" style={{ marginTop: 16 }}>
+          Historical report summary
+        </Link>
+      )}
+
+      {tests.length > 0 && (
         <TestsSearch tests={tests}>
           <div>
             {orderedAreas.map(areaList)}

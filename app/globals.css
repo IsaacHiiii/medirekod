@@ -263,3 +263,52 @@ a.row {
   font-family: var(--font-mono), monospace;
   font-variant-numeric: tabular-nums;
 }
+
+/* Historical report summary: the test column stays put, dates scroll */
+.history-scroll {
+  overflow-x: auto;
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.history {
+  border-collapse: collapse;
+  font-size: 16px;
+}
+.history th,
+.history td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--rule);
+  text-align: right;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.history thead th {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  white-space: normal;
+  min-width: 84px;
+  vertical-align: bottom;
+}
+.history tr:last-child > * {
+  border-bottom: none;
+}
+.history th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--sheet);
+  text-align: left;
+  white-space: normal;
+  min-width: 132px;
+  max-width: 150px;
+  border-right: 1px solid var(--border);
+}
+.history tbody th a {
+  color: var(--ink);
+  font-weight: 700;
+}
+.history tbody th .small {
+  font-weight: 400;
+}
