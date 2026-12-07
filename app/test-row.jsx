@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { displayValue, unitText, isOutOfRange as isOut } from "@/lib/units";
 import OutMark from "./out-mark";
+import Spark from "./spark";
 
 // One row on My tests: name, how many results since which year, the last
 // value with its unit under it, and ›. Shared by the list and the search.
@@ -9,7 +10,11 @@ export default function TestRow({ t, showArea = false }) {
   const n = t.readings.length;
   const first = t.readings[0].reportDate?.slice(0, 4);
   const last = latest.reportDate?.slice(0, 4);
-  const when = !first ? "" : n === 1 || first === last ? `, ${last}` : ` since ${first}`;
+  const when = !first
+    ? ""
+    : n === 1 || first === last
+      ? `, ${last}`
+      : ` since ${first}`;
   return (
     <Link
       href={`/tests/${encodeURIComponent(t.standard_name)}`}
@@ -18,10 +23,21 @@ export default function TestRow({ t, showArea = false }) {
     >
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontWeight: 700 }}>{t.standard_name}</div>
-        <div className="small">
-          {showArea ? `${t.body_area} · ` : ""}
-          {n} result{n === 1 ? "" : "s"}
-          {when}
+        <div
+          className="small"
+          style={{
+            display: "flex",
+            gap: 8,
+            alignItems: "center",
+            marginTop: 2,
+          }}
+        >
+          <Spark readings={t.readings} />
+          <span>
+            {showArea ? `${t.body_area} · ` : ""}
+            {n} result{n === 1 ? "" : "s"}
+            {when}
+          </span>
         </div>
       </div>
       <div

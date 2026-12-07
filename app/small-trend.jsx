@@ -3,10 +3,10 @@
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer } from "recharts";
 import { majorityUnit, plotNumber, outFlag } from "@/lib/units";
 
-// Small trend graph for Show doctor and the history table (no axis there): ink line, orange dot when that result
+// Small trend graph for Show doctor: ink line, orange dot when that result
 // was outside its report's printed range. One unit per line: exact
 // conversions only (PRD units rule).
-export default function SmallTrend({ readings, height = 110, axis = true }) {
+export default function SmallTrend({ readings }) {
   const unit = majorityUnit(readings);
   const data = readings
     .filter((r) => r.number != null)
@@ -23,11 +23,10 @@ export default function SmallTrend({ readings, height = 110, axis = true }) {
   if (data.length === 0) return null;
 
   return (
-    <div style={{ width: "100%", height, marginTop: 4 }}>
+    <div style={{ width: "100%", height: 110, marginTop: 4 }}>
       <ResponsiveContainer>
-        <LineChart data={data} accessibilityLayer={false} margin={{ top: 6, right: 8, bottom: axis ? 0 : 6, left: 8 }}>
+        <LineChart data={data} accessibilityLayer={false} margin={{ top: 6, right: 8, bottom: 0, left: 8 }}>
           <XAxis
-            hide={!axis}
             dataKey="year"
             interval="preserveStartEnd"
             tick={{ fill: "var(--muted)", fontSize: 12, fontFamily: "var(--font-mono)" }}
@@ -39,15 +38,12 @@ export default function SmallTrend({ readings, height = 110, axis = true }) {
             type="linear"
             dataKey="value"
             stroke="var(--ink)"
-            strokeWidth={axis ? 2 : 1.5}
+            strokeWidth={2}
             isAnimationActive={false}
             dot={(props) => {
               const { cx, cy, payload, index } = props;
-              // Without an axis (history table) only the latest point and
-              // ones outside the range get a dot, so the line stays calm
-              if (!axis && !payload.out && index !== data.length - 1) return <g key={index} />;
               return (
-                <circle key={index} cx={cx} cy={cy} r={axis ? 4 : 3} fill={payload.out ? "var(--orange)" : "var(--ink)"} stroke="none" />
+                <circle key={index} cx={cx} cy={cy} r={4} fill={payload.out ? "var(--orange)" : "var(--ink)"} stroke="none" />
               );
             }}
           />

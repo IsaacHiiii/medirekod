@@ -1,11 +1,16 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
 import TestsSearch from "../tests-search";
-import { allResults, groupByTest, PRIORITY_TESTS, AREA_ORDER, isMainTest } from "@/lib/results";
+import {
+  allResults,
+  groupByTest,
+  PRIORITY_TESTS,
+  AREA_ORDER,
+  isMainTest,
+} from "@/lib/results";
 import TestRow from "../test-row";
 
 export const dynamic = "force-dynamic";
-
 
 export default async function MyTestsPage() {
   const tests = groupByTest(await allResults());
@@ -61,12 +66,6 @@ export default async function MyTestsPage() {
       )}
 
       {tests.length > 0 && (
-        <Link className="secondary-button" href="/history" style={{ marginTop: 16 }}>
-          Historical report summary
-        </Link>
-      )}
-
-      {tests.length > 0 && (
         <TestsSearch tests={tests}>
           <div>
             {orderedAreas.map(areaList)}
@@ -77,7 +76,8 @@ export default async function MyTestsPage() {
                   Other tests and findings ({others.length})
                 </summary>
                 <p className="small" style={{ marginTop: 12 }}>
-                  Tests with one result so far, and the doctor&apos;s examination notes.
+                  Tests with one result so far, and the doctor&apos;s
+                  examination notes.
                 </p>
                 {otherAreas.map(areaList)}
               </details>
