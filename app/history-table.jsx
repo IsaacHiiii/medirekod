@@ -125,7 +125,7 @@ export default function HistoryTable({ dates, rows }) {
 
   return (
     <>
-      <div className="history-scroll" tabIndex={0} aria-label="Historical report table, scrolls sideways">
+      <div className="history-scroll" tabIndex={0} aria-label="Checkup summary table, scrolls sideways">
         <table className="history-table">
           <thead>
             <tr>

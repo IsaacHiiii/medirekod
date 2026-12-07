@@ -57,7 +57,7 @@ export default async function HistoryPage() {
       <div className="top-bar">
         <BackLink href="/tests">← My tests</BackLink>
       </div>
-      <h1>Historical report</h1>
+      <h1>Checkup summary</h1>
       {rows.length === 0 ? (
         <p className="small" style={{ marginTop: 8 }}>
           This fills in once your common tests have results from two or more checkups.
