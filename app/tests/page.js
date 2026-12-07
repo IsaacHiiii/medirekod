@@ -10,12 +10,13 @@ export const dynamic = "force-dynamic";
 export default async function MyTestsPage() {
   const tests = groupByTest(await allResults());
 
-  // National screening tests first (BP, sugar, cholesterol), then the rest
-  // in body-area order, groups in PRD order.
-  const priority = PRIORITY_TESTS.map((name) =>
-    tests.find((t) => t.standard_name === name)
-  ).filter(Boolean);
-  const rest = tests.filter((t) => !PRIORITY_TESTS.includes(t.standard_name));
+  // National screening checks (BP, sugar, cholesterol, weight) lead their
+  // sections, and those sections come first (AREA_ORDER)
+  const rank = (t) => {
+    const i = PRIORITY_TESTS.indexOf(t.standard_name);
+    return i === -1 ? 999 : i;
+  };
+  const rest = [...tests].sort((a, b) => rank(a) - rank(b));
   // Common tests and anything tracked over 2+ reports first; one-off tests
   // and examination findings folded away below, so the page stays short
   const byArea = (list) => {
@@ -62,14 +63,6 @@ export default async function MyTestsPage() {
       {tests.length > 0 && (
         <TestsSearch tests={tests}>
           <div>
-            {priority.length > 0 && (
-              <div className="rows" style={{ marginTop: 16 }}>
-                {priority.map((t) => (
-                  <TestRow key={t.standard_name} t={t} />
-                ))}
-              </div>
-            )}
-
             {orderedAreas.map(areaList)}
 
             {others.length > 0 && (
