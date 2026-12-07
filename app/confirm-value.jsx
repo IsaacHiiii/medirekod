@@ -31,7 +31,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
       <div style={{ marginTop: 10, display: "flex", gap: 8, flexWrap: "wrap" }}>
         <button
           className="primary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          style={{ minHeight: 48, width: "auto", padding: "0 16px", fontSize: 15 }}
           disabled={busy}
           onClick={() => submit("ok")}
         >
@@ -39,7 +39,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
         </button>
         <button
           className="secondary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          style={{ minHeight: 48, width: "auto", padding: "0 16px", fontSize: 15 }}
           disabled={busy}
           onClick={() => setEditing(true)}
         >
@@ -47,7 +47,7 @@ export default function ConfirmValue({ reportId, resultIndex }) {
         </button>
         <button
           className="secondary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          style={{ minHeight: 48, width: "auto", padding: "0 16px", fontSize: 15 }}
           disabled={busy}
           onClick={() => submit("blank")}
         >
@@ -62,23 +62,23 @@ export default function ConfirmValue({ reportId, resultIndex }) {
         e.preventDefault();
         if (value.trim()) submit("value", value.trim());
       }}
-      style={{ marginTop: 6, display: "flex", gap: 8 }}
+      style={{ marginTop: 6, display: "flex", flexWrap: "wrap", gap: 8 }}
     >
       <input
         className="mono"
-        style={{ fontSize: 18, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--paper)", flex: 1 }}
+        style={{ fontSize: 18, padding: "8px 10px", border: "1px solid var(--border)", borderRadius: 6, background: "var(--paper)", flex: "1 1 100%", minWidth: 0, minHeight: 48 }}
         value={value}
         onChange={(e) => setValue(e.target.value)}
         placeholder="Type what the paper says"
         autoFocus
       />
-      <button className="primary-button" style={{ minHeight: 44, width: "auto", padding: "0 16px" }} disabled={busy}>
+      <button className="primary-button" style={{ minHeight: 48, flex: 1, padding: "0 16px" }} disabled={busy}>
         Save
       </button>
       <button
         type="button"
         className="secondary-button"
-        style={{ minHeight: 44, width: "auto", padding: "0 16px" }}
+        style={{ minHeight: 48, flex: 1, padding: "0 16px" }}
         disabled={busy}
         onClick={() => {
           setEditing(false);

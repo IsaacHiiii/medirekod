@@ -5,7 +5,7 @@ import useUnsavedWarning from "./use-unsaved-warning";
 
 const input = {
   fontSize: 17,
-  minHeight: 44,
+  minHeight: 48,
   padding: "0 10px",
   border: "1px solid var(--border)",
   borderRadius: 6,
@@ -120,13 +120,13 @@ export default function AddResult({ reportId, pageCount, headings, testNames }) 
         </p>
       )}
       <div style={{ display: "flex", gap: 8 }}>
-        <button className="primary-button" style={{ minHeight: 44, width: "auto", padding: "0 20px" }} disabled={busy}>
+        <button className="primary-button" style={{ minHeight: 48, width: "auto", padding: "0 20px" }} disabled={busy}>
           {busy ? "Saving…" : "Save result"}
         </button>
         <button
           type="button"
           className="secondary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 20px" }}
+          style={{ minHeight: 48, width: "auto", padding: "0 20px" }}
           onClick={() => {
             setOpen(false);
             setTyped(false);

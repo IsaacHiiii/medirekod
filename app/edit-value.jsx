@@ -85,7 +85,7 @@ export default function EditValue({ reportId, r, onClose }) {
       <div style={{ display: "flex", gap: 8 }}>
         <button
           className="primary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 20px" }}
+          style={{ minHeight: 48, width: "auto", padding: "0 20px" }}
           disabled={busy || !value.trim()}
           onClick={save}
         >
@@ -93,7 +93,7 @@ export default function EditValue({ reportId, r, onClose }) {
         </button>
         <button
           className="secondary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 20px" }}
+          style={{ minHeight: 48, width: "auto", padding: "0 20px" }}
           onClick={onClose}
         >
           Cancel

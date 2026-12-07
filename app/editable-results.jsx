@@ -37,7 +37,7 @@ export default function EditableResults({ id, pageCount, sections }) {
             color: editMode ? "#fff" : "var(--blue)",
             fontSize: 17,
             fontWeight: 700,
-            minHeight: 44,
+            minHeight: 48,
             minWidth: 44,
             padding: "0 14px",
           }}

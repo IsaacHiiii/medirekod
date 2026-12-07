@@ -34,7 +34,7 @@ export default function DocumentViewer({ reportId, pageCount }) {
       >
         <button
           className="secondary-button"
-          style={{ minHeight: 44, width: "auto", padding: "0 16px", fontSize: 15 }}
+          style={{ minHeight: 48, width: "auto", padding: "0 16px", fontSize: 15 }}
           onClick={() => setOpen(false)}
         >
           ✕ Close
