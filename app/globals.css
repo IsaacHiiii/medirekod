@@ -264,35 +264,56 @@ a.row {
   font-variant-numeric: tabular-nums;
 }
 
-/* Historical report summary: the test column stays put, dates scroll */
+/* Historical report summary: one table, the test column stays put while
+   the dates slide; turned sideways the page uses the whole screen */
+.page.wide {
+  max-width: none;
+}
 .history-scroll {
   overflow-x: auto;
+  margin-top: 16px;
   background: var(--sheet);
   border: 1px solid var(--border);
   border-radius: 6px;
 }
 .history {
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 100%;
   font-size: 16px;
 }
 .history th,
 .history td {
   padding: 10px 12px;
   border-bottom: 1px solid var(--rule);
-  text-align: right;
-  white-space: nowrap;
   vertical-align: middle;
 }
-.history thead th {
+.history td {
+  min-width: 96px;
+  text-align: right;
+  white-space: nowrap;
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
+.history td.out-of-range {
+  font-weight: 700;
+}
+/* Each section's heading row repeats the dates */
+.history-head th {
+  padding-top: 20px;
   font-size: 13px;
   font-weight: 700;
   color: var(--muted);
-  white-space: normal;
-  min-width: 84px;
+  text-align: right;
   vertical-align: bottom;
+  font-family: var(--font-mono), monospace;
+  border-bottom: 2px solid var(--ink);
 }
-.history tr:last-child > * {
-  border-bottom: none;
+.history-head th:first-child {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ink);
 }
 .history th:first-child {
   position: sticky;
@@ -300,10 +321,10 @@ a.row {
   z-index: 1;
   background: var(--sheet);
   text-align: left;
-  white-space: normal;
+  width: 38vw;
   min-width: 132px;
-  max-width: 150px;
-  border-right: 1px solid var(--border);
+  max-width: 220px;
+  box-shadow: 1px 0 0 var(--border);
 }
 .history tbody th a {
   color: var(--ink);
@@ -311,4 +332,12 @@ a.row {
 }
 .history tbody th .small {
   font-weight: 400;
+}
+.history td.history-graph {
+  min-width: 128px;
+  width: 128px;
+  padding: 4px 12px;
+}
+.history-graph a {
+  display: block;
 }
