@@ -3,7 +3,7 @@ import BackLink from "../../back-link";
 import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
-import { allResults, groupByTest, isOutOfRange, majorityUnit } from "@/lib/results";
+import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit } from "@/lib/results";
 import { displayValue } from "@/lib/units";
 import { loadPins } from "@/lib/pins";
 import { loadId } from "@/lib/id";
@@ -211,9 +211,7 @@ export default async function TestPage({ params }) {
 // The graph's unit, when readings print mixed units (169 cm vs 1.68 m):
 // exact conversions join one line; incompatible ones stay off the graph.
 function unitNote(readings) {
-  const units = new Set(
-    readings.map((r) => r.unit_as_printed?.trim()).filter(Boolean)
-  );
+  const units = new Set(readings.map(normaliseUnit).filter(Boolean));
   if (units.size <= 1) return null;
   return majorityUnit(readings);
 }

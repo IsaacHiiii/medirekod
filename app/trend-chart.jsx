@@ -59,7 +59,9 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   // Round ticks: the axis marks step by a clean 1/2/5×10^k value, so the
   // labels are readable numbers from the data's own scale (no 693/997 midpoints)
   const step = niceStep((domainMax - domainMin) / 4);
-  const tickMin = Math.floor(domainMin / step) * step;
+  // No negative axis for results that are never below zero (TSH, counts)
+  const floor = Math.min(...values, rangeLow ?? Infinity) >= 0 ? 0 : -Infinity;
+  const tickMin = Math.max(floor, Math.floor(domainMin / step) * step);
   const tickMax = Math.ceil(domainMax / step) * step;
   const ticks = [];
   for (let t = tickMin; t <= tickMax + 1e-9; t += step) ticks.push(round(t));
