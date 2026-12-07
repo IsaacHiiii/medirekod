@@ -24,7 +24,7 @@ export default function AddReport() {
   const [convertingLabel, setConvertingLabel] = useState("Preparing pages…");
   const [facts, setFacts] = useState(null); // what has been found so far
   const [savedList, setSavedList] = useState(null); // [{ id, date, count }]
-  const [skipped, setSkipped] = useState(null); // page numbers not saved
+  const [skipped, setSkipped] = useState(null); // [[{ page, image }]] pages not saved
   const [dupes, setDupes] = useState(null); // { pending, res, rest, savedSoFar }
   const [nameCheck, setNameCheck] = useState(null); // { pending, res, rest, savedSoFar }
   const [pauseState, setPauseState] = useState(null); // mid-pile question + context to resume
@@ -201,7 +201,7 @@ export default function AddReport() {
           }),
         });
         if (res.error) throw new Error(res.error);
-        if (res.droppedPages?.length) skippedSoFar.push(...res.droppedPages);
+        skippedSoFar.push(...droppedFrom(res, groupPages, pages));
         return res;
       }
 
@@ -335,7 +335,7 @@ export default function AddReport() {
           body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), confirm: true, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
-        if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
+        skippedSoFar.push(...droppedFrom(saveRes, groupPages, pages));
       } else {
         const info = (pendingGroup?.groupJsons?.[0] || jsons[groupStart] || {}).report || {};
         const names = res.nameCheck?.names?.map((n) => n.name) || [];
@@ -430,7 +430,7 @@ export default function AddReport() {
               body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
             });
             if (saveRes.error) throw new Error(saveRes.error);
-            if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
+            skippedSoFar.push(...droppedFrom(saveRes, groupPages, pages));
             if (saveRes.nameCheck || saveRes.duplicate) {
               jsons.splice(i); // page i is read again on resume (see readLoop)
               setPauseState({
@@ -485,7 +485,7 @@ export default function AddReport() {
         return;
       }
       if (finalRes.saved) savedSoFar.push(finalRes.saved);
-      if (finalRes.droppedPages?.length) skippedSoFar.push(...finalRes.droppedPages);
+      skippedSoFar.push(...droppedFrom(finalRes, groupPages, pages));
       setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
       setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
       setFacts(null);
@@ -739,24 +739,31 @@ export default function AddReport() {
             </p>
           </div>
         )}
-        {skipped && skipped.length > 0 && (
-          <div
-            className="box"
-            style={{ marginTop: 16, borderColor: "var(--band-edge)" }}
-          >
-            <strong>Some pages were not saved</strong>
+        {skipped && skipped.flat().length > 0 && (
+          <div className="strong-box" style={{ marginTop: 16 }}>
+            <strong>
+              {skipped.flat().length === 1 ? "This page was" : `These ${skipped.flat().length} pages were`} not saved
+            </strong>
             <p className="small" style={{ marginTop: 4 }}>
-              No results or report lines were found on{" "}
-              {skipped
-                .map((pages) =>
-                  pages.length === 1
-                    ? `page ${pages[0]}`
-                    : `pages ${pages.join(", ")}`
-                )
-                .join(" and ")}
-              . If {list.length ? "they were medical reports" : "it is a medical report"}, take
-              the photo again: flat, in good light, the whole page in the picture.
+              No results or report lines were found on {skipped.flat().length === 1 ? "it" : "them"}.
+              If a page is part of a medical report, take its photo again: flat, in good
+              light, the whole page in the picture. Then tap Add another report.
             </p>
+            <div style={{ marginTop: 12, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {skipped.flat().map((s) => (
+                <figure key={s.page}>
+                  {/* eslint-disable-next-line @next/next/no-img-element -- a local photo, not a site image */}
+                  <img
+                    src={s.image}
+                    alt={`Page ${s.page}, not saved`}
+                    style={{ width: "100%", border: "1px solid var(--border)", borderRadius: 6, display: "block" }}
+                  />
+                  <figcaption className="small" style={{ marginTop: 4, fontWeight: 700 }}>
+                    Page {s.page}
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         )}
         <div style={{ marginTop: 32, display: "grid", gap: 12 }}>
@@ -1077,6 +1084,15 @@ function DuplicateQuestion({ pauseState, onAnswer }) {
       </div>
     </>
   );
+}
+
+// Pages a save left out (nothing found on them): their number in the whole
+// pile (the server counts within one report) and their photo, to show them
+function droppedFrom(res, groupPages, pages) {
+  return (res.droppedPages || []).map((n) => ({
+    page: pages.indexOf(groupPages[n - 1]) + 1,
+    image: groupPages[n - 1],
+  }));
 }
 
 // Turn the raw error into a sentence a person can act on
