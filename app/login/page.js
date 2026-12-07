@@ -72,6 +72,15 @@ export default function LoginPage() {
             {busy ? "Sending…" : "Send me a code"}
           </button>
           <p className="small">We&apos;ll email you a 6-digit code. No password needed.</p>
+          <button
+            type="button"
+            className="small"
+            style={{ background: "none", border: "none", color: "var(--blue)", textDecoration: "underline", minHeight: 44, justifySelf: "start" }}
+            disabled={!email.trim()}
+            onClick={() => setSent(true)}
+          >
+            I already have a code
+          </button>
         </form>
       ) : (
         <form onSubmit={checkCode} style={{ marginTop: 24, display: "grid", gap: 12 }}>
