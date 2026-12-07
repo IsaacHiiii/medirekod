@@ -9,3 +9,6 @@ out/
 .vercel/
 *.log
 .DS_Store
+
+# taste skill: 39 MB of example assets, kept local only
+.claude/skills/taste-skill/
