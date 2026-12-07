@@ -51,49 +51,55 @@ export default async function MyIdPage() {
     <div className="page">
       <div className="top-bar">
         <h1>My ID</h1>
-        <Link href="/id/edit" className="small" style={{ fontWeight: 700 }}>
-          Edit
-        </Link>
+        {profile && (
+          <Link href="/id/edit" className="secondary-button edit-button">
+            Edit
+          </Link>
+        )}
       </div>
 
       {profile ? (
         <>
-          <div className="box" style={{ textAlign: "center" }}>
-            <h1 style={{ fontSize: 24 }}>{profile.name ? tidyCase(profile.name) : "My ID"}</h1>
-            <p style={{ marginTop: 4 }}>
-              {[age(profile.dob), profile.sex].filter(Boolean).join(", ") || "Not recorded"}
-            </p>
+          <div className="box id-card">
+            <p className="id-name">{profile.name ? tidyCase(profile.name) : "Name not recorded"}</p>
+            <dl className="id-facts">
+              <div>
+                <dt className="small">Age</dt>
+                <dd className="mono">{age(profile.dob) ?? "Not recorded"}</dd>
+              </div>
+              <div>
+                <dt className="small">Sex</dt>
+                <dd>{profile.sex || "Not recorded"}</dd>
+              </div>
+            </dl>
           </div>
 
           <div style={{ marginTop: 16 }}>
             <Link className="primary-button" href="/show-doctor">
+              <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+                <line x1="10.5" y1="18" x2="13.5" y2="18" />
+              </svg>
               Show this to a doctor
             </Link>
           </div>
 
-          {noneList(profile).length > 0 && (
-            <p className="small" style={{ marginTop: 16 }}>
-              <strong>None:</strong> {noneList(profile).join(", ")}
-            </p>
-          )}
 
           {!profile.noneFlags?.allergies && (
             <>
-            <h2>Allergic to</h2>
-            {rows(profile.allergies, profile.noneFlags?.allergies) ? (
-              <div className="strong-box">
-                {rows(profile.allergies).map((a, i) => (
-                  <div key={i} style={i > 0 ? { marginTop: 10 } : null}>
-                    <strong style={{ fontSize: 19 }}>{a.what}</strong>
-                    {a.reaction && (
-                      <p style={{ marginTop: 2 }}>What happens: {a.reaction}</p>
-                    )}
+            <section className="strong-box allergy-card" aria-labelledby="allergic-to">
+              <h2 id="allergic-to">Allergic to</h2>
+              {rows(profile.allergies, profile.noneFlags?.allergies) ? (
+                rows(profile.allergies).map((a, i) => (
+                  <div key={i} style={i > 0 ? { marginTop: 12 } : null}>
+                    <p className="allergy-name">{a.what}</p>
+                    {a.reaction && <p>What happens: {a.reaction}</p>}
                   </div>
-                ))}
-              </div>
-            ) : (
-              <p className="small">Not recorded</p>
-            )}
+                ))
+              ) : (
+                <p className="small">Not recorded</p>
+              )}
+            </section>
             </>
           )}
 
@@ -143,10 +149,12 @@ export default async function MyIdPage() {
             {rows(profile.stays, profile.noneFlags?.stays) ? (
               <div className="rows">
                 {rows(profile.stays).map((s, i) => (
-                  <div className="row" key={i}>
-                    <strong className="mono" style={{ fontSize: 19 }}>{s.year}</strong>
-                    <div>{s.what}</div>
-                    {s.where && <div className="small">{s.where}</div>}
+                  <div className="row stay-row" key={i}>
+                    <strong className="mono">{s.year}</strong>
+                    <div>
+                      <strong style={{ fontSize: 19 }}>{s.what}</strong>
+                      {s.where && <div className="small">{s.where}</div>}
+                    </div>
                   </div>
                 ))}
               </div>
@@ -169,35 +177,37 @@ export default async function MyIdPage() {
 
           <h2>If something happens, call</h2>
           {profile.emergencyName || profile.emergencyPhone ? (
-            <p>
-              {profile.emergencyName}
-              {profile.emergencyPhone && (
-                <>
-                  <br />
-                  <span className="mono" style={{ fontSize: 19 }}>{profile.emergencyPhone}</span>
-                </>
-              )}
-            </p>
+            <div className="rows">
+              <div className="row pair-row">
+                <strong style={{ fontSize: 19 }}>{profile.emergencyName}</strong>
+                {profile.emergencyPhone && <span className="mono">{profile.emergencyPhone}</span>}
+              </div>
+            </div>
           ) : (
             <p className="small">Not recorded</p>
           )}
 
           <h2>More about me</h2>
           <div className="rows">
-            <div className="row">
-              <span className="small">My clinics</span>
-              <div>{profile.clinics || "Not recorded"}</div>
+            <div className="row pair-row">
+              <span className="pair-label">My clinics</span>
+              <span>{profile.clinics || "Not recorded"}</span>
             </div>
-            <div className="row">
-              <span className="small">Family history</span>
-              <div>{profile.familyHistory || "Not recorded"}</div>
+            <div className="row pair-row">
+              <span className="pair-label">Family history</span>
+              <span>{profile.familyHistory || "Not recorded"}</span>
             </div>
-            <div className="row">
-              <span className="small">Blood type</span>
-              <div className="mono">{profile.bloodType || "Not recorded"}</div>
+            <div className="row pair-row">
+              <span className="pair-label">Blood type</span>
+              <span className="mono">{profile.bloodType || "Not recorded"}</span>
             </div>
           </div>
 
+          {noneList(profile).length > 0 && (
+            <p className="small" style={{ marginTop: 24 }}>
+              <strong>None:</strong> {noneList(profile).join(", ")}
+            </p>
+          )}
           <p className="footer-note">
             &quot;Not recorded&quot; means it hasn&apos;t been filled in yet. This app
             keeps your reports in one place. It doesn&apos;t give medical advice.
