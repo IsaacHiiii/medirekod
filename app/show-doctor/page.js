@@ -2,7 +2,7 @@ import Link from "next/link";
 import TabBar from "../TabBar";
 import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
-import { allResults, groupByTest, isOutOfRange } from "@/lib/results";
+import { allResults, groupByTest, isOutOfRange, normaliseUnit, AREA_ORDER } from "@/lib/results";
 import SmallTrend from "../small-trend";
 import { formatDate, displayValue, tidyCase } from "@/lib/units";
 
@@ -33,10 +33,22 @@ export default async function ShowDoctorPage() {
   // Latest results: one reading per test, from the latest report that has it
   const latest = tests
     // the test's merged name, not one report's spelling of it
-    .map((t) => ({ ...t.readings[t.readings.length - 1], standard_name: t.standard_name }))
+    .map((t) => ({ ...t.readings[t.readings.length - 1], standard_name: t.standard_name, body_area: t.body_area }))
     .filter((r) => r.number != null)
     .sort((a, b) => (b.reportDate || "").localeCompare(a.reportDate || ""));
   const latestReport = latest[0];
+  // This visit's results under My tests' headings; anything older after it
+  const byArea = (list) => {
+    const areas = new Map();
+    for (const r of list) {
+      if (!areas.has(r.body_area)) areas.set(r.body_area, []);
+      areas.get(r.body_area).push(r);
+    }
+    const at = (a) => (AREA_ORDER.includes(a) ? AREA_ORDER.indexOf(a) : 999);
+    return [...areas.entries()].sort((a, b) => at(a[0]) - at(b[0]));
+  };
+  const current = byArea(latest.filter((r) => r.reportDate === latestReport?.reportDate));
+  const older = latest.filter((r) => r.reportDate !== latestReport?.reportDate);
 
   const summary = { none: [], notRecorded: [] };
   for (const [key, label] of [
@@ -187,38 +199,28 @@ export default async function ShowDoctorPage() {
       {latest.length > 0 && (
         <>
           <h2>Latest results, {formatDate(latestReport.reportDate)}</h2>
-          <p className="small" style={{ marginTop: -4 }}>{latestReport.reportProvider}</p>
-          <div className="rows">
-            {latest.map((r) => (
-              <Link
-                key={`${r.reportId}-${r.index}`}
-                href={`/api/page/${r.reportId}/${r.page}`}
-                target="_blank"
-                rel="noreferrer"
-                className="row"
-                style={{ display: "grid", gridTemplateColumns: "1fr auto auto", gap: 8, alignItems: "baseline" }}
-              >
-                <span>
-                  {r.standard_name}
-                  {/* older than the heading's date: say which year */}
-                  {r.reportDate?.slice(0, 4) !== latestReport.reportDate?.slice(0, 4) && (
-                    <span className="small mono"> ({r.reportDate?.slice(0, 4)})</span>
-                  )}
-                </span>
-                <span
-                  className="mono"
-                  style={{ fontWeight: 700, color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)" }}
-                >
-                  {displayValue(r)}
-                  {r.flag ? ` ${r.flag}` : ""}
-                  {r.unit_as_printed && (
-                    <span className="small" style={{ fontWeight: 400 }}> {r.unit_as_printed}</span>
-                  )}
-                </span>
-                <span className="small">{noRange.has(r.standard_name) ? "" : r.range_as_printed || "not printed"}</span>
-              </Link>
-            ))}
-          </div>
+          <p className="small" style={{ marginTop: -4 }}>{tidyCase(latestReport.reportProvider || "")}</p>
+          {current.map(([area, list]) => (
+            <div key={area}>
+              <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 20, marginBottom: 6 }}>{area}</h3>
+              <div className="rows">
+                {list.map((r) => (
+                  <ResultLine key={`${r.reportId}-${r.index}`} r={r} noRange={noRange.has(r.standard_name)} />
+                ))}
+              </div>
+            </div>
+          ))}
+          {older.length > 0 && (
+            <>
+              <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 24, marginBottom: 2 }}>Not in the latest report</h3>
+              <p className="small" style={{ marginBottom: 6 }}>The last time each of these was tested.</p>
+              <div className="rows">
+                {older.map((r) => (
+                  <ResultLine key={`${r.reportId}-${r.index}`} r={r} noRange={noRange.has(r.standard_name)} year />
+                ))}
+              </div>
+            </>
+          )}
         </>
       )}
 
@@ -255,3 +257,31 @@ export default async function ShowDoctorPage() {
     </div>
   );
 }
+
+// One result: name and value on the first line, unit and printed range under
+// it, so long graded ranges wrap under their own test. Tap: the original page.
+function ResultLine({ r, noRange, year }) {
+  const out = isOutOfRange(r);
+  const unit = r.unit_as_printed ? normaliseUnit(r) : null;
+  const range = noRange ? null : r.range_as_printed ? `Range ${r.range_as_printed}` : "Range not printed";
+  return (
+    <a href={`/api/page/${r.reportId}/${r.page}`} target="_blank" rel="noreferrer" className="row" style={{ display: "block" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "baseline" }}>
+        <span>
+          {r.standard_name}
+          {year && <span className="small mono"> ({r.reportDate?.slice(0, 4)})</span>}
+        </span>
+        <span className="mono" style={{ fontWeight: 700, whiteSpace: "nowrap", color: out ? "var(--orange)" : "var(--ink)" }}>
+          {displayValue(r)}
+          {r.flag ? ` ${r.flag}` : ""}
+        </span>
+      </div>
+      {(unit || range) && (
+        <div className="small" style={{ marginTop: 2 }}>
+          {[unit, range].filter(Boolean).join(" · ")}
+        </div>
+      )}
+    </a>
+  );
+}
+

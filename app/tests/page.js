@@ -1,27 +1,11 @@
 import Link from "next/link";
 import TabBar from "../TabBar";
 import TestsSearch from "../tests-search";
-import { allResults, groupByTest, PRIORITY_TESTS } from "@/lib/results";
+import { allResults, groupByTest, PRIORITY_TESTS, AREA_ORDER } from "@/lib/results";
 import TestRow from "../test-row";
 
 export const dynamic = "force-dynamic";
 
-const AREA_ORDER = [
-  "Body measurements",
-  "Sugar",
-  "Cholesterol",
-  "Heart",
-  "Liver",
-  "Kidney",
-  "Bone",
-  "Blood count",
-  "Thyroid",
-  "Tumour markers",
-  "Urine and stool",
-  "Infection screening",
-  "Eyes",
-  "Doctor's examination",
-];
 
 export default async function MyTestsPage() {
   const tests = groupByTest(await allResults());
