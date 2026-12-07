@@ -936,12 +936,21 @@ async function fetchWithTimeout(url, options, timeoutMs = 120000) {
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, { ...options, signal: controller.signal });
+    // Vercel answers some failures (too large, timed out) with plain text
+    if (!(res.headers.get("content-type") || "").includes("json")) {
+      return {
+        error:
+          res.status === 413
+            ? "A page picture was too big to send. Take the photo again."
+            : `The app couldn't finish (error ${res.status}). Try again, or add fewer pages at once.`,
+      };
+    }
     return await res.json();
   } catch (err) {
     if (err.name === "AbortError") {
       return { error: "The app stopped responding. Try again, or add fewer pages at once." };
     }
-    return { error: "Could not reach the app. Is it still running?" };
+    return { error: "Couldn't reach the app. Check the internet connection and try again." };
   } finally {
     clearTimeout(timer);
   }
