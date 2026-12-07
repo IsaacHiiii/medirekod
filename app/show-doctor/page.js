@@ -2,9 +2,9 @@ import Link from "next/link";
 import TabBar from "../TabBar";
 import { loadId } from "@/lib/id";
 import { loadPins } from "@/lib/pins";
-import { allResults, groupByTest, isOutOfRange, normaliseUnit, AREA_ORDER } from "@/lib/results";
+import { allResults, groupByTest, isOutOfRange, AREA_ORDER } from "@/lib/results";
 import SmallTrend from "../small-trend";
-import { formatDate, displayValue, tidyCase, rangeLabel } from "@/lib/units";
+import { formatDate, displayValue, tidyCase, rangeLabel, unitText } from "@/lib/units";
 import RangeBands from "../range-bands";
 
 export const dynamic = "force-dynamic";
@@ -241,7 +241,7 @@ export default async function ShowDoctorPage() {
                 <SmallTrend readings={t.readings} />
                 <p className="small" style={{ marginTop: 4 }}>
                   <span className="mono">{last.value_as_printed}</span>{" "}
-                  {last.unit_as_printed}, {last.reportDate?.slice(0, 4)}
+                  {unitText(last)}, {last.reportDate?.slice(0, 4)}
                 </p>
               </div>
             );
@@ -264,7 +264,7 @@ export default async function ShowDoctorPage() {
 // it, so long graded ranges wrap under their own test. Tap: the original page.
 function ResultLine({ r, noRange, year }) {
   const out = isOutOfRange(r);
-  const unit = r.unit_as_printed ? normaliseUnit(r) : null;
+  const unit = unitText(r) || null;
   const range = noRange ? null : rangeLabel(r.range_as_printed) || "Range not printed";
   return (
     <a href={`/api/page/${r.reportId}/${r.page}`} target="_blank" rel="noreferrer" className="row" style={{ display: "block" }}>

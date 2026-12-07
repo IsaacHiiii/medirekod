@@ -4,7 +4,7 @@ import TabBar from "../../TabBar";
 import TrendChart from "../../trend-chart";
 import PinButton from "../../pin-button";
 import { allResults, groupByTest, isOutOfRange, majorityUnit, normaliseUnit } from "@/lib/results";
-import { displayValue, rangeLabel } from "@/lib/units";
+import { displayValue, rangeLabel, unitText, tidyCase } from "@/lib/units";
 import RangeBands from "../../range-bands";
 import { loadPins } from "@/lib/pins";
 import { loadId } from "@/lib/id";
@@ -96,14 +96,14 @@ export default async function TestPage({ params }) {
           }}
         >
           {displayValue(latest)}
-          {latest.unit_as_printed && (
+          {unitText(latest) && (
             <span style={{ fontSize: 22, color: "var(--muted)", marginLeft: 6 }}>
-              {latest.unit_as_printed}
+              {unitText(latest)}
             </span>
           )}
           {latest.flag ? <span className="out-of-range"> {latest.flag}</span> : ""}
         </div>
-        <span className="small">{latest.reportProvider}</span>
+        <span className="small">{tidyCase(latest.reportProvider || "")}</span>
         {!(neverRanged && !isOutOfRange(latest)) && (
           <div style={{ marginTop: 6 }}>
             <span
@@ -159,22 +159,19 @@ export default async function TestPage({ params }) {
                 style={{ color: isOutOfRange(r) ? "var(--orange)" : "var(--ink)" }}
               >
                 {displayValue(r)}
-                {r.unit_as_printed && (
+                {unitText(r) && (
                   <span style={{ fontSize: 15, color: "var(--muted)", marginLeft: 4 }}>
-                    {r.unit_as_printed}
+                    {unitText(r)}
                   </span>
                 )}
                 {r.flag ? <span className="out-of-range"> {r.flag}</span> : ""}
               </span>
             </div>
-            <div className="small" style={{ marginTop: 2 }}>
-              {[
-                rangeLabel(r.range_as_printed) || (neverRanged ? null : "Range not printed"),
-                r.reportProvider,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </div>
+            {/* Clinic, then the range with its bands under it */}
+            <div className="small" style={{ marginTop: 2 }}>{tidyCase(r.reportProvider || "")}</div>
+            {(r.range_as_printed || !neverRanged) && (
+              <div className="small">{rangeLabel(r.range_as_printed) || "Range not printed"}</div>
+            )}
             <RangeBands text={r.range_as_printed} />
             <div>
               <a

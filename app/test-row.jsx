@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { displayValue } from "@/lib/units";
+import { displayValue, unitText } from "@/lib/units";
 
 // One row on My tests: name, how many results since which year, the last
 // value with its unit under it, and ›. Shared by the list and the search.
@@ -29,9 +29,9 @@ export default function TestRow({ t, showArea = false }) {
       >
         {displayValue(latest)}
         {latest.flag ? ` ${latest.flag}` : ""}
-        {latest.number != null && latest.unit_as_printed && (
+        {latest.number != null && unitText(latest) && (
           <div className="small" style={{ fontWeight: 400 }}>
-            {latest.unit_as_printed}
+            {unitText(latest)}
           </div>
         )}
       </div>

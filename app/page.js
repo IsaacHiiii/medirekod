@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { tidyCase } from "@/lib/units";
 import TabBar from "./TabBar";
 import IdForm from "./id-form";
 import { loadId } from "@/lib/id";
@@ -57,7 +58,7 @@ export default async function MyIdPage() {
       {profile ? (
         <>
           <div className="box" style={{ textAlign: "center" }}>
-            <h1 style={{ fontSize: 24 }}>{profile.name || "My ID"}</h1>
+            <h1 style={{ fontSize: 24 }}>{profile.name ? tidyCase(profile.name) : "My ID"}</h1>
             <p style={{ marginTop: 4 }}>
               {[age(profile.dob), profile.sex].filter(Boolean).join(", ") || "Not recorded"}
             </p>

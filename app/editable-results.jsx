@@ -3,7 +3,7 @@
 import { useState } from "react";
 import EditValue from "./edit-value";
 import ConfirmValue from "./confirm-value";
-import { tidyName, rangeLabel } from "@/lib/units";
+import { tidyName, tidyHeading, rangeLabel, unitText, displayValue } from "@/lib/units";
 import RangeBands from "./range-bands";
 
 // ONE edit-mode toggle for the whole page, pinned to the top-right corner
@@ -55,7 +55,7 @@ export default function EditableResults({ id, pageCount, sections }) {
               borderBottom: "2px solid var(--ink)",
             }}
           >
-            {section.title}
+            {tidyHeading(section.title)}
             {section.subtitle && (
               <span className="small" style={{ fontWeight: 400, marginLeft: 8 }}>
                 {section.subtitle}
@@ -86,9 +86,13 @@ function ResultRow({ r, id, pageCount, editMode }) {
   return (
     <div className="row" style={unsure ? { borderLeft: "3px solid var(--ink)", paddingLeft: 12 } : null}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "center" }}>
-        <span style={{ fontWeight: 700, flex: 1 }}>{tidyName(r.name_as_printed)}</span>
+        <span style={{ fontWeight: 700, flex: 1 }}>
+          {/* one printed "120/70" line is two results: say which one */}
+          {/^BP (systolic|diastolic)$/.test(r.standard_name) ? r.standard_name : tidyName(r.name_as_printed)}
+        </span>
         <span className={`result-value${r.number == null ? " words" : ""}`}>
-          {r.value_as_printed ?? (
+          {/* the number on its own (unit shown once, below); words as printed */}
+          {(r.value_as_printed != null && displayValue(r)) || (
             <span className="small" style={{ color: "var(--ink)", fontWeight: 700 }}>
               no value read
             </span>
@@ -118,7 +122,7 @@ function ResultRow({ r, id, pageCount, editMode }) {
       </div>
       <div className="small" style={{ marginTop: 2 }}>
         {[
-          r.unit_as_printed,
+          unitText(r),
           rangeLabel(r.range_as_printed),
         ]
           .filter(Boolean)
