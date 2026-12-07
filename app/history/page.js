@@ -34,9 +34,10 @@ export default async function HistoryPage() {
     <div className="page wide">
       <BackLink href="/tests">← My tests</BackLink>
       <h1 style={{ marginTop: 8 }}>Historical report summary</h1>
+      <p style={{ marginTop: 4 }}>Each column is one report, newest on the right. Tap a test to see its graph.</p>
       <p className="small" style={{ marginTop: 4 }}>
-        Oldest on the left, newest on the right. Slide the table sideways to see older reports. Tap a test or its graph
-        to see the full graph.
+        <span className="out-of-range" style={{ fontWeight: 700 }}>Orange</span> means outside the range printed on
+        that report.
       </p>
 
       {sections.length === 0 ? (
@@ -69,16 +70,28 @@ export default async function HistoryPage() {
                   return (
                     <tr key={t.standard_name}>
                       <th scope="row">
-                        <Link href={href}>{t.standard_name}</Link>
-                        {unitText(last) && <div className="small">{unitText(last)}</div>}
-                        {ranged && <div className="small">{rangeLabel(ranged.range_as_printed)}</div>}
+                        <Link href={href} className="history-name">
+                          <strong>{t.standard_name}</strong>
+                          {unitText(last) && <span className="small">{unitText(last)}</span>}
+                          {ranged && <span className="small">{rangeLabel(ranged.range_as_printed)}</span>}
+                        </Link>
                       </th>
                       {dates.map((d) => {
                         const r = byDate.get(d);
-                        const out = r && isOutOfRange(r);
+                        if (!r)
+                          return (
+                            <td key={d} className="history-none">
+                              <span aria-hidden="true">–</span>
+                              <span className="sr-only">not tested</span>
+                            </td>
+                          );
+                        const out = isOutOfRange(r);
+                        // A report that printed another unit says so in its cell
+                        const unit = r.number != null && unitText(r) !== unitText(last) ? unitText(r) : null;
                         return (
                           <td key={d} className={out ? "out-of-range" : undefined}>
-                            {r ? displayValue(r) : ""}
+                            {displayValue(r)}
+                            {unit && <span className="small history-unit">{unit}</span>}
                             {out && <OutMark />}
                           </td>
                         );
@@ -87,7 +100,7 @@ export default async function HistoryPage() {
                         {t.readings.filter((r) => r.number != null).length >= 2 && (
                           // Same place as the name's link: kept out of the tab order
                           <Link href={href} tabIndex={-1} aria-hidden="true">
-                            <SmallTrend readings={t.readings} height={44} axis={false} />
+                            <SmallTrend readings={t.readings} height={48} axis={false} />
                           </Link>
                         )}
                       </td>
@@ -101,8 +114,7 @@ export default async function HistoryPage() {
       )}
 
       <p className="footer-note">
-        Orange means that result was outside the range printed on its report. Tests with one result so far are on My
-        tests. This app keeps your reports in one place. It doesn&apos;t give medical advice.
+        Tests with one result so far are on My tests. This app keeps your reports in one place. It doesn&apos;t give medical advice.
       </p>
       <TabBar active="tests" />
     </div>

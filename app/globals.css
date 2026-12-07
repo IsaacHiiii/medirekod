@@ -271,7 +271,7 @@ a.row {
 }
 .history-scroll {
   overflow-x: auto;
-  margin-top: 16px;
+  margin-top: 12px;
   background: var(--sheet);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -301,7 +301,7 @@ a.row {
 /* Each section's heading row repeats the dates */
 .history-head th {
   padding-top: 20px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   color: var(--muted);
   text-align: right;
@@ -326,12 +326,27 @@ a.row {
   max-width: 220px;
   box-shadow: 1px 0 0 var(--border);
 }
-.history tbody th a {
+/* The whole name cell is the tap target (48 px or more) */
+.history-name {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
   color: var(--ink);
-  font-weight: 700;
 }
-.history tbody th .small {
+.history-unit {
+  display: block;
+  font-family: var(--font-mono), monospace;
+}
+.history-name .small {
   font-weight: 400;
+}
+/* Keeps screen-reader-only words inside their cell, not off the page */
+.history td {
+  position: relative;
+}
+.history td.history-none {
+  color: var(--muted);
 }
 .history td.history-graph {
   min-width: 128px;
@@ -340,4 +355,10 @@ a.row {
 }
 .history-graph a {
   display: block;
+}
+
+/* A button that can't go further (first or last report) */
+.secondary-button:disabled {
+  opacity: 0.45;
+  cursor: default;
 }
