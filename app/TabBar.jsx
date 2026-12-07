@@ -1,7 +1,17 @@
 import Link from "next/link";
+import { listReports, loadReport } from "@/lib/store";
 
 // Bottom tab bar: 78 px, three tabs, active tab has a 3 px blue line on top.
-export default function TabBar({ active }) {
+export default async function TabBar({ active }) {
+  // Results waiting for a check against the paper: a small dot on My reports
+  let toCheck = 0;
+  for (const id of await listReports()) {
+    try {
+      toCheck += ((await loadReport(id)).results || []).filter((x) => !x.confident).length;
+    } catch {
+      // skip unreadable entries
+    }
+  }
   const tabs = [
     { key: "id", label: "My ID", href: "/" },
     { key: "tests", label: "My tests", href: "/tests" },
@@ -34,6 +44,7 @@ export default function TabBar({ active }) {
             <Link
               key={t.key}
               href={t.href}
+              aria-label={t.key === "reports" && toCheck ? `My reports, ${toCheck} to check` : undefined}
               style={{
                 flex: 1,
                 display: "flex",
@@ -48,7 +59,23 @@ export default function TabBar({ active }) {
                 gap: 4,
               }}
             >
-              {t.label}
+              <span>
+                {t.label}
+                {t.key === "reports" && toCheck > 0 && (
+                  <span
+                    aria-hidden="true"
+                    style={{
+                      display: "inline-block",
+                      width: 8,
+                      height: 8,
+                      marginLeft: 5,
+                      borderRadius: "50%",
+                      background: "var(--blue)",
+                      verticalAlign: "super",
+                    }}
+                  />
+                )}
+              </span>
             </Link>
           );
         })}
