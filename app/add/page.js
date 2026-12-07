@@ -5,6 +5,8 @@ import { filesToPageImages } from "@/lib/pages";
 import { uploadPages } from "@/lib/supabase-browser";
 import { formatDate } from "@/lib/units";
 import { sameVisit } from "@/lib/merge";
+import { rememberPages, rememberFrom, forgetUpload, unfinishedPages } from "@/lib/unfinished-upload";
+import useUnsavedWarning from "../use-unsaved-warning";
 
 export default function AddReport() {
   const cameraInput = useRef(null);
@@ -35,6 +37,19 @@ export default function AddReport() {
   const [shots, setShots] = useState([]);
   const [partialError, setPartialError] = useState(null); // failure after some saves
   const [stale, setStale] = useState(false); // save done but screen didn't move
+  const [leftover, setLeftover] = useState(null); // pages of an upload that didn't finish
+
+  // While reading or asking, leaving (refresh, close, Back, a link) asks first
+  useUnsavedWarning(
+    Boolean(converting || progress || pauseState),
+    "upload",
+    "Your reports are still being read. Leave anyway? You can continue later from Add a report."
+  );
+  // On the start screen, or after the reading stopped: offer the unsaved pages
+  const offerLeftover = !converting && !progress && !pauseState && (!(savedList || skipped) || partialError);
+  useEffect(() => {
+    if (offerLeftover) unfinishedPages().then(setLeftover);
+  }, [offerLeftover]);
 
   // Safety net: if the save request finished but the screen didn't move on
   // (a stale page after hot-reload), say so and offer a link after 6s.
@@ -53,9 +68,10 @@ export default function AddReport() {
     return () => clearTimeout(timer);
   }, [progress, savedList]);
 
-  async function handleFiles(fileList) {
-    const files = Array.from(fileList);
-    if (files.length === 0) return;
+  // fileList from the picker, or readyPages to continue an upload that stopped
+  async function handleFiles(fileList, readyPages) {
+    const files = Array.from(fileList || []);
+    if (files.length === 0 && !readyPages) return;
     const savedSoFar = []; // reports saved as we go
     const skippedSoFar = []; // pages with nothing on them
     // Lock the screen from the moment files are picked: PDF conversion can
@@ -66,8 +82,9 @@ export default function AddReport() {
     );
     setConverting(true);
     try {
-      const pages = await filesToPageImages(files);
+      const pages = readyPages || (await filesToPageImages(files));
       if (pages.length === 0) throw new Error("No pages found in those files.");
+      await rememberPages(pages);
 
       setConverting(false);
       setProgress({ done: 0, total: pages.length });
@@ -179,6 +196,7 @@ export default function AddReport() {
               setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
               groupStart = i;
               groupDate = pageDate;
+              rememberFrom(i);
             } else if (jsons.length === 1) {
               groupDate = pageDate;
             }
@@ -224,6 +242,7 @@ export default function AddReport() {
           };
         } else {
           savedSoFar.push(...(finalRes.saved ? [finalRes.saved] : []));
+          forgetUpload();
           setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
           setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
           setFacts(null);
@@ -269,6 +288,18 @@ export default function AddReport() {
         savedCount: savedSoFar.length,
       });
     }
+  }
+
+  function continueUpload() {
+    const pages = leftover;
+    reset();
+    setLeftover(null);
+    handleFiles(null, pages);
+  }
+
+  function startFresh() {
+    forgetUpload();
+    setLeftover(null);
   }
 
   function reset() {
@@ -359,6 +390,7 @@ export default function AddReport() {
 
       if (resumeIndex == null) {
         // The pile was finished; this was the last report
+        forgetUpload();
         setProgress(null);
         setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
         setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
@@ -367,6 +399,7 @@ export default function AddReport() {
       }
 
       // Resume: continue reading from resumeIndex
+      rememberFrom(resumeIndex);
       setProgress({ done: resumeIndex, total: pages.length });
       setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
 
@@ -456,6 +489,7 @@ export default function AddReport() {
             setFacts((prev) => (prev ? { ...prev, savedCount: savedSoFar.length } : prev));
             groupStartRef.current = i;
             groupDateRef.current = pageDate;
+            rememberFrom(i);
           } else if (jsons.length === resumeIndex + 1) {
             groupDateRef.current = groupDateRef.current ?? pageDate;
           }
@@ -490,6 +524,7 @@ export default function AddReport() {
       }
       if (finalRes.saved) savedSoFar.push(finalRes.saved);
       skippedSoFar.push(...droppedFrom(finalRes, groupPages, pages));
+      forgetUpload();
       setSavedList(savedSoFar.length > 0 ? savedSoFar : null);
       setSkipped(skippedSoFar.length > 0 ? [skippedSoFar] : null);
       setFacts(null);
@@ -684,10 +719,13 @@ export default function AddReport() {
                   {partialError.lastRead.date
                     ? ` (the pages around ${formatDate(partialError.lastRead.date)}${partialError.lastRead.provider ? `, ${partialError.lastRead.provider}` : ""})`
                     : ""}
-                  . Everything up to there is saved. Add the pages after{" "}
-                  {partialError.lastRead.page} again. If any are already saved,
-                  the app will ask before saving them twice.
+                  .
                 </p>
+              )}
+              {leftover && (
+                <button className="primary-button" style={{ marginTop: 12 }} onClick={continueUpload}>
+                  Continue with the {leftover.length} page{leftover.length === 1 ? "" : "s"} not saved
+                </button>
               )}
             </div>
           </>
@@ -798,6 +836,24 @@ export default function AddReport() {
       <p style={{ marginTop: 8 }}>
         You won&apos;t need to type. The app reads the pages for you.
       </p>
+
+      {leftover && shots.length === 0 && (
+        <div className="strong-box" style={{ marginTop: 24, display: "grid", gap: 12 }}>
+          <p role="status" style={{ fontWeight: 800, fontSize: 20 }}>
+            Your last upload didn&apos;t finish
+          </p>
+          <p className="small">
+            {leftover.length} page{leftover.length === 1 ? " wasn't" : "s weren't"} saved yet.
+            Reports saved before it stopped are already in My reports.
+          </p>
+          <button className="primary-button" onClick={continueUpload}>
+            Continue with {leftover.length === 1 ? "this page" : `these ${leftover.length} pages`}
+          </button>
+          <button className="secondary-button" onClick={startFresh}>
+            Start fresh
+          </button>
+        </div>
+      )}
 
       {shots.length === 0 ? (
         <div style={{ marginTop: 32, display: "grid", gap: 12 }}>

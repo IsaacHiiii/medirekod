@@ -7,6 +7,8 @@ const MESSAGE = "You haven't saved this. Leave anyway? What you typed will be lo
 // Every form on the page with unsaved typing (form -> its group), so one
 // question covers them all
 const unsaved = new Map();
+const messages = new Map(); // form -> its own question, if it has one
+const question = () => [...unsaved.keys()].map((k) => messages.get(k)).find(Boolean) || MESSAGE;
 
 // Back swipe / back arrow: while something is unsaved, one extra history
 // entry for this same page sits on top, so Back lands here first and asks.
@@ -45,7 +47,7 @@ function onPopState() {
   if (!guarded) return; // our own history.back(), or a normal Back
   guarded = false; // the person used Back: the extra entry is gone
   if (unsaved.size === 0) return;
-  if (confirm(MESSAGE)) {
+  if (confirm(question())) {
     unsaved.clear();
     window.history.back(); // now really leave
   } else {
@@ -58,7 +60,7 @@ function onPopState() {
 export function confirmLeave(group) {
   const mine = [...unsaved].filter(([, g]) => !group || g === group).map(([k]) => k);
   if (mine.length === 0) return true;
-  if (!confirm(MESSAGE)) return false;
+  if (!confirm(question())) return false;
   mine.forEach((k) => unsaved.delete(k));
   // Edit mode off keeps the person on the page: drop the extra Back entry.
   // (A link tap is navigating away, so leave history alone then.)
@@ -104,10 +106,11 @@ function listenOnce() {
 // any link on the page (Back, tab bar), and the phone's Back swipe. Returns
 // reloadSaved(), which the form calls after a successful save in place of
 // window.location.reload().
-export default function useUnsavedWarning(dirty, group) {
+export default function useUnsavedWarning(dirty, group, message) {
   const me = useRef({});
   useEffect(() => {
     const key = me.current;
+    messages.set(key, message);
     if (dirty) {
       unsaved.set(key, group);
       guard();
@@ -118,7 +121,7 @@ export default function useUnsavedWarning(dirty, group) {
     // On unmount (leaving the page, edit mode off) only forget the form:
     // going back in history here would undo the navigation in progress
     return () => unsaved.delete(key);
-  }, [dirty, group]);
+  }, [dirty, group, message]);
 
   useEffect(listenOnce, []);
 
