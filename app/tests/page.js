@@ -81,7 +81,7 @@ export default async function MyTestsPage() {
       )}
 
       <p className="footer-note">
-        ■ means that result was outside the range printed on its report.
+        Orange means that result was outside the range printed on its report.
         This app keeps your reports in one place. It doesn&apos;t give medical
         advice.
       </p>

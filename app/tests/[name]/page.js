@@ -111,7 +111,7 @@ export default async function TestPage({ params }) {
               className="small"
               style={{ color: isOutOfRange(latest) ? "var(--orange)" : "var(--muted)", fontWeight: 700 }}
             >
-              {isOutOfRange(latest) ? "■ Outside the lab's range" : latest.range_as_printed ? "■ Inside the lab's range" : "■ The lab didn't print a range"}
+              {isOutOfRange(latest) ? "Outside the lab's range" : latest.range_as_printed ? "Inside the lab's range" : "The lab didn't print a range"}
             </span>
           </div>
         )}
