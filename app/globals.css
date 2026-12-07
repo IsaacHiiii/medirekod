@@ -196,9 +196,13 @@ h3 {
 .history-aware {
   margin-top: 16px;
 }
+/* The table scrolls inside its own box (about a screen tall), so the date
+   row can stay frozen at the top and the test names at the left */
 .history-scroll {
   margin-top: 16px;
-  overflow-x: auto;
+  overflow: auto;
+  max-height: calc(100dvh - 96px);
+  overscroll-behavior: contain;
   background: var(--sheet);
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -220,6 +224,10 @@ h3 {
   border-bottom: none;
 }
 .history-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  box-shadow: 0 1px 0 var(--border);
   background: var(--band);
   font-size: 13px;
   font-weight: 700;
@@ -241,7 +249,9 @@ h3 {
   box-shadow: 1px 0 0 var(--rule);
 }
 .history-table thead .history-name {
+  z-index: 3; /* the corner: frozen both ways, above everything */
   background: var(--band);
+  box-shadow: 1px 1px 0 var(--border);
 }
 .history-unit {
   display: block;
@@ -251,8 +261,16 @@ h3 {
 }
 .history-range {
   font-size: 12px;
+  line-height: 1.35;
   color: var(--muted);
   padding-right: 12px !important;
+  min-width: 84px;
+  max-width: 136px;
+  text-align: left !important;
+}
+.history-range div {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .history-value {
   min-width: 52px;

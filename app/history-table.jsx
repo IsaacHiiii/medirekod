@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { rangeLines } from "@/lib/units";
 
 // "20 Jul" over "2026": a checkup date short enough for a column
 const shortDate = (d) => {
@@ -167,7 +168,18 @@ export default function HistoryTable({ dates, rows }) {
                     {c?.out && <span className="sr-only"> outside the printed range</span>}
                   </td>
                 ))}
-                <td className="history-range mono">{r.range || "—"}</td>
+                <td className="history-range mono" title={r.range || undefined}>
+                  {/* At most two short lines here (a long graded range would make
+                      the whole row tall); the big graph shows it in full */}
+                  {r.range
+                    ? (() => {
+                        const lines = rangeLines(r.range);
+                        return lines.slice(0, 2).map((line, k) => (
+                          <div key={k}>{k === 1 && lines.length > 2 ? `${line} …` : line}</div>
+                        ));
+                      })()
+                    : "—"}
+                </td>
               </tr>
             ))}
           </tbody>
