@@ -87,7 +87,7 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
         </figcaption>
       )}
       <p className="small" style={{ marginBottom: 4 }}>
-        Tap a dot to see that result.
+        Tap the graph to see a result.
       </p>
       <div style={{ width: "100%", height: 220 }}>
       <ResponsiveContainer>

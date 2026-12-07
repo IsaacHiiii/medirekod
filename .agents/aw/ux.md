@@ -27,7 +27,7 @@ rules follow the current screens.
 - when a report printed no range, we say "The lab didn't print a range" (or "Range not printed" in a row), not a range taken from anywhere else
 - when describing a test over time, we count the reports it was inside or outside the lab's range on ("Outside the lab's range on 2 reports, inside it on 5."), not what it means or what to do about it
 - when a value is shown, we keep it one tap from its original page ("See the original page ↗", "See page 3 ↗"), not separated from its source
-- when the AI read a value it is not sure of, we mark the row, list it under "Check these" on My reports, and let the person settle it against the paper ("I checked — the paper shows no value", "The paper says something else"), not save it silently as if it were checked
+- when the AI read a value it is not sure of, we mark the row, list it under "Check these" on My reports, and let the person settle it against the paper ("The paper shows no value", "The paper says something else"), not save it silently as if it were checked
 - when the person corrects a value, we keep and show the AI's original reading ("corrected by you (AI read: …)"), not overwrite it
 
 # My ID and Show doctor
@@ -36,7 +36,7 @@ rules follow the current screens.
 - when Show doctor ("Patient record") opens, we show name, age and emergency contact, then allergies, medicines, conditions, past stays and operations, implants, family history and blood type, then the latest results, then the pinned graphs under "Over time", not graphs first
 
 # Add a report
-- when a report is being read, we show "Page x of y", "What the pages say so far" and the "While you wait" line, with nothing to tap, not a spinner alone
+- when a report is being read, we show "Page x of y" with a progress bar and "What the pages say so far", with nothing to tap, not a spinner alone or filler trivia
 - when the reading stops partway, we say which page it stopped after, that everything saved stays saved, and which pages to add again, not a generic error
 - when pages hold no results or report lines, we name those pages under "Some pages were not saved" and say to add them again as clearer photos, not skip them silently
 - when the pages print two patient names or look like a report already saved, we pause and ask in plain words before saving that report, not decide for the person
