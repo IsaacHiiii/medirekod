@@ -63,6 +63,9 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
   const tickMax = Math.ceil(domainMax / step) * step;
   const ticks = [];
   for (let t = tickMin; t <= tickMax + 1e-9; t += step) ticks.push(round(t));
+  // Every label with the step's decimals (9.0, 9.2 … 10.0), never "10" beside "9.6"
+  const decimals = (String(+step.toFixed(6)).split(".")[1] || "").length;
+  const tickLabel = (v) => (Math.abs(v) < step / 2 ? 0 : v).toFixed(decimals);
 
   // Time axis: years positioned by real date, so missing years show as
   // honest gaps and the line is framed by the axis (not hugging edges)
@@ -119,7 +122,8 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             tickLine={false}
           />
           <YAxis
-            domain={[round(domainMin), round(domainMax)]}
+            domain={[ticks[0], ticks[ticks.length - 1]]}
+            interval={0}
             ticks={ticks}
             tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
             axisLine={false}
@@ -207,10 +211,6 @@ function niceStep(rough) {
   const base = rough / Math.pow(10, exp);
   const nice = base <= 1 ? 1 : base <= 2 ? 2 : base <= 2.5 ? 2.5 : base <= 5 ? 5 : 10;
   return nice * Math.pow(10, exp);
-}
-
-function tickLabel(v) {
-  return Math.round(v * 100) === 0 ? "0" : String(round(v));
 }
 
 // Trim float noise (0.050000000000001) for display
