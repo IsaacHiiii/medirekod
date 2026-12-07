@@ -155,7 +155,7 @@ export default function HistoryTable({ dates, rows, latest }) {
   const follow = (from, to) => {
     if (to.current && to.current.scrollLeft !== from.current.scrollLeft) to.current.scrollLeft = from.current.scrollLeft;
   };
-  const cols = [112, 80, ...dates.map(() => 64), 136];
+  const cols = [112, 104, ...dates.map(() => 64), 136];
   const tableWidth = { width: cols.reduce((a, b) => a + b, 0), minWidth: "100%" };
   const colgroup = (
     <colgroup>
@@ -231,6 +231,11 @@ export default function HistoryTable({ dates, rows, latest }) {
                   <td>
                     <button type="button" className="history-spark" onClick={() => setOpen(i)} aria-label={`Bigger graph of ${r.name}`}>
                       <MiniChart row={r} n={n} />
+                      {/* blue = tappable everywhere in the app */}
+                      <svg className="history-zoom" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                        <circle cx="10.5" cy="10.5" r="6.5" />
+                        <path d="M15.5 15.5 21 21M10.5 7.5v6M7.5 10.5h6" />
+                      </svg>
                     </button>
                   </td>
                   {r.cells.map((c, j) => (

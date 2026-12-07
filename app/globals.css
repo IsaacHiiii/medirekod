@@ -337,9 +337,11 @@ h3 {
   white-space: normal;
 }
 .history-spark {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0 auto;
-  padding: 8px 4px;
+  padding: 8px 6px;
   border: none;
   border-radius: 6px;
   background: none;
@@ -352,6 +354,10 @@ h3 {
 }
 .history-spark:active {
   background: var(--band);
+}
+.history-zoom {
+  flex: none;
+  color: var(--blue);
 }
 .history-dialog {
   margin: auto;
