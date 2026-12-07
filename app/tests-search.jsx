@@ -21,23 +21,29 @@ export default function TestsSearch({ children, tests }) {
 
   return (
     <div>
-      <input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Search, like weight or haemoglobin"
-        aria-label="Search tests"
-        style={{
-          width: "100%",
-          fontSize: 18,
-          padding: "12px 14px",
-          border: "1px solid var(--border)",
-          borderRadius: 6,
-          background: "var(--sheet)",
-          color: "var(--ink)",
-          fontFamily: "inherit",
-        }}
-      />
+      <label style={{ display: "block", marginTop: 16 }}>
+        <span className="small" style={{ fontWeight: 700 }}>
+          Find a test
+        </span>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{
+            display: "block",
+            width: "100%",
+            minHeight: 48,
+            marginTop: 4,
+            fontSize: 17,
+            padding: "0 12px",
+            border: "1px solid var(--band-edge)",
+            borderRadius: 6,
+            background: "var(--sheet)",
+            color: "var(--ink)",
+            fontFamily: "inherit",
+          }}
+        />
+      </label>
       {!q && children}
       {q && (
         <>

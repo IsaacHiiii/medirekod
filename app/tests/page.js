@@ -41,24 +41,15 @@ export default async function MyTestsPage() {
     return (ai === -1 ? 999 : ai) - (bi === -1 ? 999 : bi);
   });
 
-  // Headline span covers all reports, not just the first test
-  const allYears = new Set(tests.flatMap((t) => t.readings.map((r) => r.reportDate?.slice(0, 4)).filter(Boolean)));
-  const minYear = allYears.size ? Math.min(...allYears) : null;
-  const maxYear = allYears.size ? Math.max(...allYears) : null;
-  const allSpan =
-    minYear ? `, ${minYear} to ${maxYear}` : "";
-
   return (
     <div className="page">
       <h1>My tests</h1>
-      <p className="small" style={{ marginTop: 8 }}>
-        {tests.length > 0
-          ? `From your reports${allSpan}. The tests clinics check most are at the top. Tap one to see how it's changed.`
-          : "Nothing saved yet. Add a report first."}
-      </p>
 
       {tests.length === 0 && (
         <div style={{ marginTop: 24 }}>
+          <p className="small" style={{ marginBottom: 16 }}>
+            Nothing saved yet. Add a report first.
+          </p>
           <Link className="primary-button" href="/add">
             Add a report
           </Link>
