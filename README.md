@@ -55,8 +55,10 @@ Atkinson Hyperlegible type (designed for readers with low vision), large text, p
 - Login is by a one-time email code, so there are no passwords to forget.
 - Supabase Row Level Security means each person can only ever read and write their own rows.
 - Page pictures sit in a private storage bucket, in a folder per person, opened only through short-lived signed links.
-- The ILMU API key stays on the server; the browser never calls the ILMU API.
+- The ILMU API key stays on the server; the browser never calls the ILMU API. Report pages are sent only to ILMU, from the server, to be read.
+- Data is stored with Supabase and served by Vercel, encrypted in transit and at rest by those services.
 - No health data is stored in this repository.
+- Not done yet: before a public launch, a consent step and a privacy notice under Malaysia's Personal Data Protection Act (health data is sensitive personal data). For now it's used by my own family, with their consent.
 
 ## Project structure
 
