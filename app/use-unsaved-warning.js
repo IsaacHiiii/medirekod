@@ -12,6 +12,7 @@ const unsaved = new Map();
 // entry for this same page sits on top, so Back lands here first and asks.
 let guarded = false; // the extra entry is on top
 let reloadOnPop = false; // after a save: drop the extra entry, then reload
+let linkOnPop = null; // after "Leave anyway" on a link: drop it, then follow the link
 
 function guard() {
   if (unsaved.size > 0 && !guarded) {
@@ -32,6 +33,13 @@ function unguard() {
 function onPopState() {
   if (reloadOnPop) {
     window.location.reload();
+    return;
+  }
+  if (linkOnPop) {
+    const a = linkOnPop;
+    linkOnPop = null;
+    if (a.isConnected) a.click();
+    else window.location.assign(a.href);
     return;
   }
   if (!guarded) return; // our own history.back(), or a normal Back
@@ -75,9 +83,18 @@ function listenOnce() {
     "click",
     (e) => {
       const a = e.target.closest?.("a[href]");
-      if (!a || a.target === "_blank" || confirmLeave()) return;
+      if (!a || a.target === "_blank") return;
+      const leave = confirmLeave();
+      if (leave && !guarded) return; // follow the link as usual
       e.preventDefault();
       e.stopPropagation();
+      if (leave) {
+        // Take the extra Back entry off first, so it isn't left behind the
+        // new page (Back would then need pressing twice to leave this one)
+        guarded = false;
+        linkOnPop = a;
+        window.history.back();
+      }
     },
     true
   );
