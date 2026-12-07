@@ -32,7 +32,8 @@ export default async function ShowDoctorPage() {
 
   // Latest results: one reading per test, from the latest report that has it
   const latest = tests
-    .map((t) => t.readings[t.readings.length - 1])
+    // the test's merged name, not one report's spelling of it
+    .map((t) => ({ ...t.readings[t.readings.length - 1], standard_name: t.standard_name }))
     .filter((r) => r.number != null)
     .sort((a, b) => (b.reportDate || "").localeCompare(a.reportDate || ""));
   const latestReport = latest[0];
