@@ -86,12 +86,9 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
           {unit}
         </figcaption>
       )}
-      <p className="small" style={{ marginBottom: 4 }}>
-        Tap the graph to see a result.
-      </p>
       <div style={{ width: "100%", height: 220 }}>
       <ResponsiveContainer>
-        <LineChart data={data} margin={{ top: 10, right: 12, bottom: 0, left: 0 }}>
+        <LineChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
           {sameRange && rangeLow != null && rangeHigh != null && (
             <ReferenceArea
               y1={rangeLow}
@@ -127,8 +124,9 @@ export default function TrendChart({ readings, medicineStarts = [] }) {
             tick={{ fill: "var(--muted)", fontSize: 14, fontFamily: "var(--font-mono)" }}
             axisLine={false}
             tickLine={false}
-            width={70}
-            tickFormatter={(v) => (Math.round(v * 100) === 0 ? "0" : String(round(v)))}
+            // Just wide enough for the longest label, so the graph sits centred
+            width={Math.max(...ticks.map((t) => tickLabel(t).length)) * 9 + 12}
+            tickFormatter={tickLabel}
           />
           <Tooltip content={<ResultTip />} cursor={false} />
           {/* Straight lines: a curve would draw values no report printed */}
@@ -209,6 +207,10 @@ function niceStep(rough) {
   const base = rough / Math.pow(10, exp);
   const nice = base <= 1 ? 1 : base <= 2 ? 2 : base <= 2.5 ? 2.5 : base <= 5 ? 5 : 10;
   return nice * Math.pow(10, exp);
+}
+
+function tickLabel(v) {
+  return Math.round(v * 100) === 0 ? "0" : String(round(v));
 }
 
 // Trim float noise (0.050000000000001) for display

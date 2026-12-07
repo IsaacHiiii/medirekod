@@ -247,3 +247,10 @@ a.row {
     animation-duration: 120ms;
   }
 }
+
+/* Graph axis numbers and years in the number font (an SVG attribute
+   can't read a CSS variable, so set it here) */
+.recharts-cartesian-axis-tick text {
+  font-family: var(--font-mono), monospace;
+  font-variant-numeric: tabular-nums;
+}
