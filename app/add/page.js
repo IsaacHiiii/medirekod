@@ -18,9 +18,6 @@ export default function AddReport() {
   // never ask the same question twice in one pile (session memory only —
   // a fresh upload asks again).
   const answeredNamesRef = useRef([]);
-  // Duplicate reports declined this upload: their signature (provider +
-  // date + count) is remembered so identical re-added reports don't re-ask.
-  const declinedDupesRef = useRef([]);
   const [progress, setProgress] = useState(null); // { done, total } while reading
   const [converting, setConverting] = useState(false); // PDF → page images
   const [convertingLabel, setConvertingLabel] = useState("Preparing pages…");
@@ -215,7 +212,6 @@ export default function AddReport() {
             pages: await uploadPages(groupPages),
             confirm,
             answeredNames: answeredNamesRef.current,
-            declinedDupes: declinedDupesRef.current,
           }),
         });
         if (res.error) throw new Error(res.error);
@@ -339,13 +335,8 @@ export default function AddReport() {
         answeredNamesRef.current.push(pair);
       }
     }
-    // Remember declined duplicates for the rest of the upload, and advance
-    // the group position either way so the loop never replays a group.
+    // Advance the group position either way so the loop never replays a group.
     if (kind === "duplicate") {
-      if (!save && res.duplicate) {
-        const sig = `${res.duplicate.provider}|${res.duplicate.date}|${res.duplicate.count}`;
-        declinedDupesRef.current.push(sig);
-      }
       // Whether saved or declined, the group is decided: move the refs past it
       if (resumeIndex != null) {
         groupStartRef.current = resumeIndex;
@@ -366,7 +357,7 @@ export default function AddReport() {
         const saveRes = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), confirm: true, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+          body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), confirm: true, answeredNames: answeredNamesRef.current }),
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
         skippedSoFar.push(...droppedFrom(saveRes, groupPages, pages));
@@ -464,7 +455,7 @@ export default function AddReport() {
             const saveRes = await fetchWithTimeout("/api/save-one", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+              body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current }),
             });
             if (saveRes.error) throw new Error(saveRes.error);
             skippedSoFar.push(...droppedFrom(saveRes, groupPages, pages));
@@ -504,7 +495,7 @@ export default function AddReport() {
       const finalRes = await fetchWithTimeout("/api/save-one", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+        body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current }),
       });
       setProgress(null);
       if (finalRes.nameCheck || finalRes.duplicate) {
@@ -1038,7 +1029,8 @@ function isTransposition(a, b) {
   return j === i + 1 && a[i] === b[j] && a[j] === b[i];
 }
 
-async function fetchWithTimeout(url, options, timeoutMs = 120000) {
+// Waits just under the routes' 300 s maxDuration: a slow page still finishes
+async function fetchWithTimeout(url, options, timeoutMs = 290000) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {

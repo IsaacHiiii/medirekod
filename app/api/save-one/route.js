@@ -15,7 +15,7 @@ export const maxDuration = 300;
 // failure later never loses what was already saved.
 export async function POST(request) {
   try {
-    const { jsons, pages, confirm, answeredNames, declinedDupes } =
+    const { jsons, pages, confirm, answeredNames } =
       await request.json();
     if (!Array.isArray(jsons) || jsons.length === 0 || !Array.isArray(pages)) {
       return Response.json({ error: "Nothing was sent to save." });
@@ -103,10 +103,8 @@ export async function POST(request) {
         r.results || [],
         merged.results || []
       );
-      // Signature of this duplicate, for per-pile memory
-      const dupeSig = `${merged.report.provider}|${merged.report.date_as_printed || merged.report.date}|${merged.results.length}`;
-      const alreadyDeclined = (declinedDupes || []).includes(dupeSig);
-      if (valueMatch.isDuplicate && !confirm && !alreadyDeclined) {
+      // Always ask: an earlier "Don't save" must never turn into a silent save
+      if (valueMatch.isDuplicate && !confirm) {
         return Response.json({
           duplicate: {
             id,
