@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 // My ID edit form: every section can be filled, marked "None", or left
-// empty ("Not recorded"). Saved to private/my-id.json on the laptop.
+// empty ("Not recorded"). Saved to the person's own row in Supabase.
 // `suggestions` holds patient details printed on report headers: offered
 // as one-tap fills, never applied automatically.
 export default function IdForm({ initial, suggestions, children }) {

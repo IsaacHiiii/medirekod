@@ -1,5 +1,9 @@
 import { readPage, verifyPage } from "@/lib/ilmu";
 
+// Reading and checking a page can take a minute; Vercel's free plan allows
+// up to 300 s when a route asks for it
+export const maxDuration = 300;
+
 // POST /api/read-one — one ILMU vision call for one page image. Called in a
 // loop by the client so it can show real per-page progress.
 export async function POST(request) {

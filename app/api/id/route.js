@@ -1,6 +1,6 @@
 import { saveId, loadId } from "@/lib/id";
 
-// POST /api/id — save the Medical ID to private/my-id.json
+// POST /api/id — save the Medical ID (Supabase, own row only)
 export async function POST(request) {
   try {
     const { profile } = await request.json();

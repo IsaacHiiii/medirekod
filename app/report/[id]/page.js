@@ -1,4 +1,4 @@
-import { loadReport, listReports, pageCount as countPages } from "@/lib/store";
+import { loadReport, pageCount as countPages } from "@/lib/store";
 import { allResults, groupByTest } from "@/lib/results";
 import AddResult from "../../add-result";
 import Link from "next/link";
@@ -187,8 +187,5 @@ export default async function ReportPage({ params }) {
   );
 }
 
-export async function generateStaticParams() {
-  return listReports().then((ids) => ids.map((id) => ({ id })));
-}
 
 

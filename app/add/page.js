@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { filesToPageImages } from "@/lib/pages";
+import { uploadPages } from "@/lib/supabase-browser";
 import { formatDate } from "@/lib/units";
 import { sameVisit } from "@/lib/merge";
 
@@ -190,7 +191,7 @@ export default function AddReport() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             jsons: groupJsons,
-            pages: groupPages,
+            pages: await uploadPages(groupPages),
             confirm,
             answeredNames: answeredNamesRef.current,
             declinedDupes: declinedDupesRef.current,
@@ -328,7 +329,7 @@ export default function AddReport() {
         const saveRes = await fetchWithTimeout("/api/save-one", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ jsons: groupJsons, pages: groupPages, confirm: true, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+          body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), confirm: true, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
         });
         if (saveRes.saved) savedSoFar.push(saveRes.saved);
         if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -423,7 +424,7 @@ export default function AddReport() {
             const saveRes = await fetchWithTimeout("/api/save-one", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+              body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
             });
             if (saveRes.error) throw new Error(saveRes.error);
             if (saveRes.droppedPages?.length) skippedSoFar.push(...saveRes.droppedPages);
@@ -462,7 +463,7 @@ export default function AddReport() {
       const finalRes = await fetchWithTimeout("/api/save-one", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsons: groupJsons, pages: groupPages, answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
+        body: JSON.stringify({ jsons: groupJsons, pages: await uploadPages(groupPages), answeredNames: answeredNamesRef.current, declinedDupes: declinedDupesRef.current }),
       });
       setProgress(null);
       if (finalRes.nameCheck || finalRes.duplicate) {

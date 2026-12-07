@@ -3,6 +3,10 @@ import { mergePages } from "@/lib/merge";
 import { listReports, loadReport } from "@/lib/store";
 import { loadId } from "@/lib/id";
 
+// Reading and checking a page can take a minute; Vercel's free plan allows
+// up to 300 s when a route asks for it
+export const maxDuration = 300;
+
 // POST /api/save-one — save ONE completed report (its pages and readings)
 // as soon as it's finished. Returns { saved }, { duplicate }, { nameCheck },
 // or { skipped: true } for pages with nothing on them. `confirm: true`

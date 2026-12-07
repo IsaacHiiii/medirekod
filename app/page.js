@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { tidyCase } from "@/lib/units";
 import TabBar from "./TabBar";
+import LogOut from "./log-out";
 import IdForm from "./id-form";
 import { loadId } from "@/lib/id";
 import { allResults } from "@/lib/results";
@@ -228,6 +229,7 @@ export default async function MyIdPage() {
         </>
       )}
 
+      <LogOut />
       <TabBar active="id" />
     </div>
   );

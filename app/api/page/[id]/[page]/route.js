@@ -1,21 +1,16 @@
-import fs from "fs/promises";
-import path from "path";
+import { db } from "@/lib/supabase";
+import { pagePaths } from "@/lib/store";
 
-const PAGES_DIR = "private/reports";
-
-// GET /api/page/[id]/[page] — serves one original page image from private/.
+// GET /api/page/[id]/[page] — opens one original page picture through a
+// short-lived signed link to the private "pages" bucket (own files only).
 export async function GET(request, { params }) {
   const { id, page } = await params;
   if (!/^\d+$/.test(id) || !/^\d+$/.test(page)) {
     return new Response("Bad id", { status: 400 });
   }
-  const file = path.join(process.cwd(), PAGES_DIR, id, `page-${page}.jpg`);
-  try {
-    const image = await fs.readFile(file);
-    return new Response(image, {
-      headers: { "Content-Type": "image/jpeg", "Cache-Control": "no-store" },
-    });
-  } catch {
-    return new Response("Not found", { status: 404 });
-  }
+  const path = (await pagePaths(id))[Number(page) - 1];
+  if (!path) return new Response("Not found", { status: 404 });
+  const { data, error } = await (await db()).storage.from("pages").createSignedUrl(path, 60);
+  if (error) return new Response("Not found", { status: 404 });
+  return Response.redirect(data.signedUrl, 302);
 }

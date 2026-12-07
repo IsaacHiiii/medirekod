@@ -1,8 +1,5 @@
-import fs from "fs/promises";
-import path from "path";
+import { loadRawReport, saveRawReport } from "@/lib/store";
 import { typedNumber } from "@/lib/units";
-
-const REPORTS_DIR = "private/reports";
 
 // POST /api/edit-value — the person corrects a value they checked against
 // the paper. The original AI reading is kept in `original_value` so the
@@ -13,8 +10,7 @@ export async function POST(request) {
     if (!/^\d+$/.test(id) || typeof resultIndex !== "number") {
       return Response.json({ error: "Bad request" }, { status: 400 });
     }
-    const file = path.join(process.cwd(), REPORTS_DIR, id, "report.json");
-    const report = JSON.parse(await fs.readFile(file, "utf8"));
+    const report = await loadRawReport(id);
     const result = report.results[resultIndex];
     if (!result) return Response.json({ error: "No such result" }, { status: 404 });
 
@@ -41,7 +37,7 @@ export async function POST(request) {
     result.confident = true;
     result.corrected_by_person = true;
 
-    await fs.writeFile(file, JSON.stringify(report, null, 2));
+    await saveRawReport(id, report);
     return Response.json({ ok: true });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });

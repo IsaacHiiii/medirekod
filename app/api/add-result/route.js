@@ -1,9 +1,5 @@
-import fs from "fs/promises";
-import path from "path";
-import { pageCount } from "@/lib/store";
+import { pageCount, loadRawReport, saveRawReport } from "@/lib/store";
 import { typedNumber, typedRange } from "@/lib/units";
-
-const REPORTS_DIR = "private/reports";
 
 // POST /api/add-result — the person adds a row the AI skipped, typed from the
 // paper. Marked added_by_person so it is always shown as theirs.
@@ -19,8 +15,7 @@ export async function POST(request) {
       return Response.json({ error: "Pick a page of this report" }, { status: 400 });
     }
 
-    const file = path.join(process.cwd(), REPORTS_DIR, id, "report.json");
-    const report = JSON.parse(await fs.readFile(file, "utf8"));
+    const report = await loadRawReport(id);
     // Same heading as a row already read under it, so it groups with them
     // (urine white cells stay with urine, not the blood count)
     const near = report.results.find((r) => (r.section_as_printed || r.body_area) === heading);
@@ -43,7 +38,7 @@ export async function POST(request) {
       index: report.results.length,
     });
 
-    await fs.writeFile(file, JSON.stringify(report, null, 2));
+    await saveRawReport(id, report);
     return Response.json({ ok: true });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
